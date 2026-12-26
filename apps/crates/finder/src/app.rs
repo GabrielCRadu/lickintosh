@@ -22,15 +22,13 @@ use std::collections::HashSet;
 use std::path::PathBuf;
 use std::rc::Rc;
 
-const CELL_MIN_WIDTH: f32 = 122.0;
-const CELL_HEIGHT: f32 = 152.0;
-const ROW_HEIGHT: f32 = 26.0;
 const HEADER_HEIGHT: f32 = 24.0;
 const INSPECTOR_WIDTH: f32 = 280.0;
 const PREVIEW_COLUMN_WIDTH: f32 = 290.0;
 
 #[derive(Clone, Copy, PartialEq)]
 enum Cmd {
+    Settings,
     Palette,
     Share,
     DeleteNow,
@@ -221,7 +219,41 @@ fn background_menu(ui: &mut Ui, tr: &I18n, in_trash: bool, can_paste: bool) -> O
 }
 
 
+#[derive(Clone, PartialEq)]
+struct Look {
+    theme: usize,
+    density: usize,
+    text_size: f32,
+    icon_size: f32,
+    alternating: bool,
+    previews: bool,
+    folders_first: bool,
+}
+
+impl Default for Look {
+    fn default() -> Self {
+        Self { theme: 0, density: 1, text_size: 13.0, icon_size: 72.0, alternating: false, previews: true, folders_first: true }
+    }
+}
+
+impl Look {
+    fn row_height(&self) -> f32 {
+        [22.0_f32, 26.0, 32.0][self.density.min(2)].max(self.text_size + 9.0)
+    }
+
+    fn cell_height(&self) -> f32 {
+        self.icon_size + 46.0 + self.text_size * 2.6
+    }
+
+    fn cell_min_width(&self) -> f32 {
+        (self.icon_size + 34.0).max(106.0) + 16.0
+    }
+}
+
 pub struct Finder {
+    look: Look,
+    settings_open: bool,
+    system_dark: bool,
     launcher: Option<Launcher>,
     inspector_apps: (PathBuf, Vec<(String, String)>),
     visits: std::collections::HashMap<PathBuf, u64>,
@@ -313,6 +345,13 @@ impl Finder {
         m.insert("path_bar".into(), self.show_path_bar.into());
         m.insert("status_bar".into(), self.show_status_bar.into());
         m.insert("inspector".into(), self.inspector.into());
+        m.insert("theme".into(), self.look.theme.into());
+        m.insert("density".into(), self.look.density.into());
+        m.insert("text_size".into(), serde_json::Value::from(self.look.text_size as f64));
+        m.insert("icon_size".into(), serde_json::Value::from(self.look.icon_size as f64));
+        m.insert("alternating".into(), self.look.alternating.into());
+        m.insert("previews".into(), self.look.previews.into());
+        m.insert("folders_first".into(), self.look.folders_first.into());
         m.insert("visits".into(), serde_json::Value::Object(self.visits.iter().map(|(p, n)| (p.to_string_lossy().to_string(), serde_json::Value::from(*n))).collect()));
         m.insert("favorites".into(), self.favorites.iter().map(|p| serde_json::Value::from(p.to_string_lossy().to_string())).collect());
         m
@@ -329,6 +368,16 @@ impl Finder {
         self.show_path_bar = flag("path_bar", false);
         self.show_status_bar = flag("status_bar", true);
         self.inspector = flag("inspector", false);
+        let real = |k: &str, d: f32| m.get(k).and_then(|v| v.as_f64()).map(|v| v as f32).unwrap_or(d);
+        self.look = Look {
+            theme: number("theme", 2),
+            density: m.get("density").and_then(|v| v.as_u64()).unwrap_or(1).min(2) as usize,
+            text_size: real("text_size", 13.0).clamp(11.0, 20.0),
+            icon_size: real("icon_size", 72.0).clamp(32.0, 256.0),
+            alternating: flag("alternating", false),
+            previews: flag("previews", true),
+            folders_first: flag("folders_first", true),
+        };
         self.visits = m.get("visits").and_then(|v| v.as_object()).map(|o| o.iter().filter_map(|(k, v)| Some((PathBuf::from(k), v.as_u64()?))).collect()).unwrap_or_default();
         self.favorites = m.get("favorites").and_then(|v| v.as_array()).map(|a| a.iter().filter_map(|v| v.as_str()).map(PathBuf::from).collect()).unwrap_or_default();
         self.refresh_places();
@@ -361,6 +410,9 @@ impl Finder {
         let places = fs::all_places();
         let cwd = fs::home();
         let mut f = Self {
+            look: Look::default(),
+            settings_open: false,
+            system_dark: false,
             launcher: None,
             inspector_apps: (PathBuf::new(), Vec::new()),
             visits: std::collections::HashMap::new(),
@@ -673,7 +725,7 @@ impl Finder {
         match fs::read_dir(&self.cwd, self.show_hidden) {
             Ok(mut e) => {
                 if !fs::is_virtual(&self.cwd) {
-                    fs::sort_entries(&mut e, self.sort_col, self.sort_asc);
+                    fs::sort_entries(&mut e, self.sort_col, self.sort_asc, self.look.folders_first);
                 }
                 self.entries = e;
                 self.error = None;
@@ -914,6 +966,7 @@ impl Finder {
                 }
             }
             Cmd::NewTab => self.new_tab(),
+            Cmd::Settings => self.settings_open = true,
             Cmd::Palette => self.launcher = Some(Launcher::new(self.launcher_folders())),
             Cmd::Share => {
                 let files: Vec<PathBuf> = self.selected.iter().filter(|p| p.is_file()).cloned().collect();
@@ -1116,7 +1169,7 @@ impl Finder {
     }
 
     fn shortcuts(&mut self, ctx: &mut Context) {
-        if self.rename.is_some() || self.search_focused || self.launcher.is_some() {
+        if self.rename.is_some() || self.search_focused || self.launcher.is_some() || self.settings_open {
             return;
         }
         let mods = ctx.input.modifiers;
@@ -1142,6 +1195,9 @@ impl Finder {
             }
             if mods.shift && ctx.input.take_key(Key::Char('d')) {
                 self.apply(ctx, Cmd::Split);
+            }
+            if ctx.input.take_key(Key::Char(',')) {
+                self.apply(ctx, Cmd::Settings);
             }
             if ctx.input.take_key(Key::Char('k')) {
                 self.apply(ctx, if mods.shift { Cmd::Connect } else { Cmd::Palette });
@@ -1276,9 +1332,11 @@ impl Finder {
         } else {
             None
         };
-        let width = (f.content.width() - 28.0).max(CELL_MIN_WIDTH);
-        let cols = ((width / CELL_MIN_WIDTH) as usize).max(1);
-        let cell = vec2((width / cols as f32).floor(), CELL_HEIGHT);
+        let look = self.look.clone();
+        let (row_h, icon, text_size) = (look.row_height(), look.icon_size, look.text_size);
+        let width = (f.content.width() - 28.0).max(look.cell_min_width());
+        let cols = ((width / look.cell_min_width()) as usize).max(1);
+        let cell = vec2((width / cols as f32).floor(), look.cell_height());
         let top = if view == 0 { 10.0 } else { 0.0 };
         let mut page_rect = f.content.shrink2(vec2(INSET, 0.0));
         page_rect.max.y -= bars;
@@ -1312,7 +1370,7 @@ impl Finder {
             }
             let area_h = page_rect.height() - top - bottom;
             if let Some(pos) = reveal {
-                let (row, rh) = if view == 0 { (pos / cols, cell.y) } else { (pos, ROW_HEIGHT) };
+                let (row, rh) = if view == 0 { (pos / cols, cell.y) } else { (pos, row_h) };
                 let id = if view == 0 { "files" } else { "list" };
                 let off = scroll_offset(ui, id);
                 let item_top = row as f32 * rh;
@@ -1389,34 +1447,34 @@ impl Finder {
                                 let detail_l = ui.layout_text(detail, &TextStyle::new(11.0));
                                 let marks = tags.entry(e.path.clone()).or_insert_with(|| strata_core::tags::read(&e.path));
                                 let name = lickintosh_ui::format::truncate_middle(&e.name, 24);
-                                let layout = ui.layout_text(&name, &TextStyle::new(13.0).wrap(106.0));
+                                let layout = ui.layout_text(&name, &TextStyle::new(text_size).wrap(106.0));
                                 let res = ui.allocate_response(cell, Sense::Drag);
                                 let is_sel = selected.contains(&e.path);
-                                let tex = if lickintosh_ui::thumbs::supported(&e.path) && !e.is_dir { thumbs.as_mut().and_then(|t| t.get(&e.path)) } else { None };
+                                let tex = if look.previews && lickintosh_ui::thumbs::supported(&e.path) && !e.is_dir { thumbs.as_mut().and_then(|t| t.get(&e.path)) } else { None };
                                 let thumb_a = if tex.is_some() { ui.ctx.animate_bool(Id::new(("fth", &e.path)), true, Tuning::SNAP) } else { 0.0 };
                                 let sel_a = ui.ctx.animate_bool(Id::new(("fsel", &e.path)), is_sel, Tuning::SNAP);
                                 let hov_a = ui.ctx.animate_bool(Id::new(("fhov", &e.path)), res.hovered && !is_sel, Tuning::SNAP);
-                                let glyph = if tex.is_none() { entry_icon(icons.as_deref_mut(), ui.ctx, e, places, 72.0) } else { None };
+                                let glyph = if tex.is_none() { entry_icon(icons.as_deref_mut(), ui.ctx, e, places, icon) } else { None };
                                 let mut p = ui.painter();
                                 let body = res.rect.shrink(2.0);
-                                let icon_center = vec2(res.rect.center().x, res.rect.min.y + 47.0);
-                                let label = Rect { min: vec2(res.rect.min.x + 4.0, res.rect.min.y + 92.0), max: vec2(res.rect.max.x - 4.0, res.rect.min.y + 92.0 + layout.size.y) };
+                                let icon_center = vec2(res.rect.center().x, res.rect.min.y + 11.0 + icon * 0.5);
+                                let label = Rect { min: vec2(res.rect.min.x + 4.0, res.rect.min.y + icon + 20.0), max: vec2(res.rect.max.x - 4.0, res.rect.min.y + icon + 20.0 + layout.size.y) };
                                 if Some(idx) == hover_prev {
                                     p.fill(body, Corner::Radius(12.0), pal.accent.alpha(0.3));
                                     p.stroke(body, Corner::Radius(12.0), 2.0, pal.accent);
                                 }
                                 if hov_a > 0.01 {
-                                    p.fill(Rect::from_center_size(icon_center, vec2(82.0, 82.0)), Corner::Radius(7.4), Color::black(0.05 * hov_a));
+                                    p.fill(Rect::from_center_size(icon_center, vec2(icon + 10.0, icon + 10.0)), Corner::Radius(7.4), Color::black(0.05 * hov_a));
                                 }
                                 if sel_a > 0.01 {
-                                    p.fill(Rect::from_center_size(icon_center, vec2(82.0, 82.0)), Corner::Radius(7.4), components::fade(Color::black(0.12), sel_a));
+                                    p.fill(Rect::from_center_size(icon_center, vec2(icon + 10.0, icon + 10.0)), Corner::Radius(7.4), components::fade(Color::black(0.12), sel_a));
                                     let pill = Rect::from_center_size(label.center(), layout.size + vec2(12.0, 4.0));
                                     p.fill(pill, Corner::Radius(6.0), components::fade(pal.accent, sel_a));
                                 }
                                 match (tex, glyph) {
-                                    (Some(t), _) => draw_thumb(&mut p, icon_center, 72.0, t, thumb_a),
-                                    (None, Some(g)) => draw_texture(&mut p, icon_center, 72.0, g),
-                                    _ => draw_glyph(&mut p, icon_center, 64.0, e.kind, pal),
+                                    (Some(t), _) => draw_thumb(&mut p, icon_center, icon, t, thumb_a),
+                                    (None, Some(g)) => draw_texture(&mut p, icon_center, icon, g),
+                                    _ => draw_glyph(&mut p, icon_center, icon * 0.9, e.kind, pal),
                                 }
                                 let label_color = pal.text().lerp(Color::white(1.0), sel_a);
                                 p.text_centered(label, &layout, label_color, 1.0);
@@ -1424,7 +1482,7 @@ impl Finder {
                                     let dot = rect(label.center().x - layout.size.x * 0.5 - 16.0 - 7.0 * k as f32, label.center().y - 5.0, 10.0, 10.0);
                                     p.fill(dot, Corner::Radius(5.0), Color::hex(*color));
                                 }
-                                p.text_centered(rect(res.rect.min.x, res.rect.min.y + 94.0 + layout.size.y, res.rect.width(), 16.0), &detail_l, pal.text_secondary, 1.0);
+                                p.text_centered(rect(res.rect.min.x, res.rect.min.y + icon + 22.0 + layout.size.y, res.rect.width(), 16.0), &detail_l, pal.text_secondary, 1.0);
                                 if let Some(code) = changes.and_then(|c| c.get(&e.name)) {
                                     let color = if *code == '?' { Color::hex(0x32D74B) } else { Color::hex(0xFF9F0A) };
                                     p.fill(rect(res.rect.max.x - 30.0, res.rect.min.y + 8.0, 12.0, 12.0), Corner::Radius(6.0), color);
@@ -1436,27 +1494,30 @@ impl Finder {
                 });
             } else {
                 ui.spacing = 0.0;
-                ScrollArea::new().id("list").insets(top, bottom).show_rows(ui, ROW_HEIGHT, visible.len(), |ui, range| {
+                ScrollArea::new().id("list").insets(top, bottom).show_rows(ui, row_h, visible.len(), |ui, range| {
                     ui.spacing = 0.0;
                     for i in range {
                         let idx = visible[i];
                         let e = &entries[idx];
                         let w = ui.available_width() - 12.0;
                         let name = truncate(&e.name, ((w - 470.0) / 7.0).max(14.0) as usize);
-                        let name_l = ui.layout_text(&name, &TextStyle::new(13.0));
+                        let name_l = ui.layout_text(&name, &TextStyle::new(text_size));
                         let date_l = ui.layout_text(&fs::format_date(e.modified), &TextStyle::new(12.0));
                         let size_text = if e.is_dir { String::new() } else { fs::format_size(e.size, tr.tr("o")) };
                         let size_l = ui.layout_text(&size_text, &TextStyle::new(12.0));
                         let kind_l = ui.layout_text(tr.tr(fs::kind_label(e.kind)), &TextStyle::new(12.0));
-                        let res = ui.allocate_response(vec2(w, ROW_HEIGHT), Sense::Drag);
+                        let res = ui.allocate_response(vec2(w, row_h), Sense::Drag);
                         let is_sel = selected.contains(&e.path);
-                        let tex = if lickintosh_ui::thumbs::supported(&e.path) && !e.is_dir { thumbs.as_mut().and_then(|t| t.get(&e.path)) } else { None };
+                        let tex = if look.previews && lickintosh_ui::thumbs::supported(&e.path) && !e.is_dir { thumbs.as_mut().and_then(|t| t.get(&e.path)) } else { None };
                         let thumb_a = if tex.is_some() { ui.ctx.animate_bool(Id::new(("fth", &e.path)), true, Tuning::SNAP) } else { 0.0 };
                         let sel_a = ui.ctx.animate_bool(Id::new(("fsel", &e.path)), is_sel, Tuning::SNAP);
                         let hov_a = ui.ctx.animate_bool(Id::new(("fhov", &e.path)), res.hovered && !is_sel, Tuning::SNAP);
                         let glyph = if tex.is_none() { entry_icon(icons.as_deref_mut(), ui.ctx, e, places, 22.0) } else { None };
                         let mut p = ui.painter();
                         let body = res.rect.shrink2(vec2(0.0, 1.0));
+                        if look.alternating && i % 2 == 1 {
+                            p.fill(body, Corner::Radius(8.0), Color::black(0.035));
+                        }
                         if hov_a > 0.01 {
                             p.fill(body, Corner::Radius(8.0), Color::black(0.05 * hov_a));
                         }
@@ -1579,6 +1640,7 @@ impl Finder {
     }
 
     fn columns_page(&mut self, ctx: &mut Context, f: chrome::Frame, pal: &Palette) {
+        let previews = self.look.previews;
         let tr = self.i18n.clone();
         let col_w = 230.0;
         let top = TOOLBAR_HEIGHT + 2.0 * INSET + self.tab_height();
@@ -1644,7 +1706,7 @@ impl Finder {
             if let Some(e) = &preview_entry {
                 let x = f.content.min.x - shift + n as f32 * col_w;
                 let cx = x + PREVIEW_COLUMN_WIDTH * 0.5;
-                let tex = if lickintosh_ui::thumbs::supported(&e.path) && !e.is_dir { thumbs.as_mut().and_then(|t| t.get(&e.path)) } else { None };
+                let tex = if previews && lickintosh_ui::thumbs::supported(&e.path) && !e.is_dir { thumbs.as_mut().and_then(|t| t.get(&e.path)) } else { None };
                 let name_l = ui.layout_text(&truncate(&e.name, 26), &TextStyle::new(14.0).weight(Weight::Semibold));
                 let meta_l = ui.layout_text(&format!("{} · {}", tr.tr(fs::kind_label(e.kind)), fs::format_size(e.size, tr.tr("o"))), &TextStyle::new(12.0));
                 let date_l = ui.layout_text(&fs::format_date(e.modified), &TextStyle::new(12.0));
@@ -1670,6 +1732,7 @@ impl Finder {
     }
 
     fn gallery_page(&mut self, ctx: &mut Context, f: chrome::Frame, pal: &Palette) {
+        let previews = self.look.previews;
         let tr = self.i18n.clone();
         let vis = self.visible();
         if vis.is_empty() {
@@ -1730,7 +1793,7 @@ impl Finder {
                 let e = &entries[idx];
                 let r = rect(x0 + k as f32 * cell, strip_y + 12.0, cell - 6.0, 78.0);
                 let res = ui.interact(Id::new(("gal", k)), r, Sense::Click);
-                let tex = if lickintosh_ui::thumbs::supported(&e.path) && !e.is_dir { thumbs.as_mut().and_then(|t| t.get(&e.path)) } else { None };
+                let tex = if previews && lickintosh_ui::thumbs::supported(&e.path) && !e.is_dir { thumbs.as_mut().and_then(|t| t.get(&e.path)) } else { None };
                 let small = if tex.is_none() { entry_icon(icons.as_deref_mut(), ui.ctx, e, places, 60.0) } else { None };
                 let mut p = ui.painter();
                 if idx == cur {
@@ -2109,6 +2172,7 @@ impl Finder {
             ("Lire les informations", "Ctrl I", Cmd::Info),
             ("Se connecter au serveur", "Ctrl Maj K", Cmd::Connect),
             ("Copier le chemin", "", Cmd::CopyFolderPath),
+            ("Réglages…", "Ctrl ,", Cmd::Settings),
         ];
         let commands: Vec<(String, String)> = list.iter().map(|(l, s, _)| (tr.tr(l).to_string(), s.to_string())).collect();
         match launcher.show(ctx, pal, &commands, tr.tr("Aller à un dossier ou lancer une commande…")) {
@@ -2126,6 +2190,45 @@ impl Finder {
                     self.apply(ctx, *cmd);
                 }
             }
+        }
+    }
+
+    fn settings_dialog(&mut self, ctx: &mut Context) {
+        if !self.settings_open {
+            return;
+        }
+        let tr = self.i18n.clone();
+        let mut look = self.look.clone();
+        let (mut hidden, mut path_bar, mut status_bar) = (self.show_hidden, self.show_path_bar, self.show_status_bar);
+        let mut open = true;
+        modal(ctx, Id::new("settings"), &mut open, 460.0, |ui| {
+            ui.spacing = 6.0;
+            ui.heading(tr.tr("Réglages"));
+            ui.secondary(tr.tr("Apparence"));
+            ui.segmented(&mut look.theme, &[tr.tr("Système"), tr.tr("Clair"), tr.tr("Sombre")]);
+            ui.secondary(tr.tr("Densité"));
+            ui.segmented(&mut look.density, &[tr.tr("Compacte"), tr.tr("Normale"), tr.tr("Aérée")]);
+            ui.secondary(&format!("{} : {:.0}", tr.tr("Taille du texte"), look.text_size));
+            ui.slider(&mut look.text_size, 11.0..=20.0);
+            look.text_size = look.text_size.round();
+            ui.secondary(&format!("{} : {:.0}", tr.tr("Taille des icônes"), look.icon_size));
+            ui.slider(&mut look.icon_size, 32.0..=256.0);
+            look.icon_size = look.icon_size.round();
+            ui.toggle(&mut look.alternating, tr.tr("Lignes alternées"));
+            ui.toggle(&mut look.previews, tr.tr("Aperçus sur les icônes"));
+            ui.toggle(&mut look.folders_first, tr.tr("Dossiers en premier"));
+            ui.toggle(&mut hidden, tr.tr("Afficher les fichiers cachés"));
+            ui.toggle(&mut path_bar, tr.tr("Afficher la barre des chemins"));
+            ui.toggle(&mut status_bar, tr.tr("Afficher la barre d'état"));
+        });
+        self.settings_open = open;
+        let resort = look.folders_first != self.look.folders_first || hidden != self.show_hidden;
+        self.look = look;
+        self.show_hidden = hidden;
+        self.show_path_bar = path_bar;
+        self.show_status_bar = status_bar;
+        if resort {
+            self.reload();
         }
     }
 
@@ -2452,6 +2555,10 @@ impl Finder {
             if ui.add(MenuItem::new(tr.tr("Aller au dossier")).shortcut("Ctrl Maj G")).clicked() {
                 action = 5;
             }
+            ui.separator();
+            if ui.add(MenuItem::new(tr.tr("Réglages…")).icon(Icon::Gear).shortcut("Ctrl ,")).clicked() {
+                action = 6;
+            }
             action != 0
         });
         match action {
@@ -2463,6 +2570,7 @@ impl Finder {
             3 => self.show_path_bar = !self.show_path_bar,
             4 => self.show_status_bar = !self.show_status_bar,
             5 => self.goto = Some(TextPrompt::new(self.cwd.to_string_lossy().to_string())),
+            6 => self.settings_open = true,
             10..=13 => {
                 let col = action - 10;
                 if self.sort_col == col {
@@ -2562,7 +2670,12 @@ impl App for Finder {
         self.waker = ctx.waker();
         self.thumbs = Some(Thumbs::new(ctx.waker()));
         let watcher = ThemeWatcher::start(ctx.waker());
-        self.dark = watcher.dark();
+        self.system_dark = watcher.dark();
+        self.dark = match self.look.theme {
+            1 => false,
+            2 => true,
+            _ => self.system_dark,
+        };
         self.icons = IconTheme::load(self.dark);
         theme::apply(ctx, self.dark);
         self.watcher = Some(watcher);
@@ -2589,15 +2702,20 @@ impl App for Finder {
         self.pump_scan();
         self.pump_jobs();
         if let Some(w) = &self.watcher {
-            let d = w.dark();
-            if d != self.dark {
-                self.dark = d;
-                theme::apply(ctx, d);
-                if let Some(t) = self.icons.as_mut() {
-                    t.clear(ctx);
-                }
-                self.icons = IconTheme::load(d);
+            self.system_dark = w.dark();
+        }
+        let wanted = match self.look.theme {
+            1 => false,
+            2 => true,
+            _ => self.system_dark,
+        };
+        if wanted != self.dark {
+            self.dark = wanted;
+            theme::apply(ctx, wanted);
+            if let Some(t) = self.icons.as_mut() {
+                t.clear(ctx);
             }
+            self.icons = IconTheme::load(wanted);
         }
         let pal = palette(self.dark);
         chrome::background(ctx, &pal);
@@ -2643,6 +2761,7 @@ impl App for Finder {
             self.second_pane(ctx, area, &pal);
         }
         self.launcher_ui(ctx, &pal);
+        self.settings_dialog(ctx);
         self.conflict_dialog(ctx);
         self.delete_dialog(ctx);
         self.drag_badge(ctx);

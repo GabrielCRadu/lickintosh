@@ -382,7 +382,7 @@ pub fn rename(path: &Path, new_name: &str) -> std::io::Result<PathBuf> {
     Ok(dst)
 }
 
-pub fn sort_entries(entries: &mut [Entry], column: usize, ascending: bool) {
+pub fn sort_entries(entries: &mut [Entry], column: usize, ascending: bool, folders_first: bool) {
     entries.sort_by(|a, b| {
         let primary = match column {
             1 => a.modified.cmp(&b.modified),
@@ -391,7 +391,8 @@ pub fn sort_entries(entries: &mut [Entry], column: usize, ascending: bool) {
             _ => a.name.to_lowercase().cmp(&b.name.to_lowercase()),
         };
         let primary = if ascending { primary } else { primary.reverse() };
-        b.is_dir.cmp(&a.is_dir).then(primary).then_with(|| a.name.to_lowercase().cmp(&b.name.to_lowercase()))
+        let group = if folders_first { b.is_dir.cmp(&a.is_dir) } else { std::cmp::Ordering::Equal };
+        group.then(primary).then_with(|| a.name.to_lowercase().cmp(&b.name.to_lowercase()))
     });
 }
 
@@ -501,7 +502,7 @@ mod tests {
         std::fs::write(dir.join("big"), "xxxxxxxx").unwrap();
         std::fs::create_dir(dir.join("d")).unwrap();
         let mut e = read_dir(&dir, false).unwrap();
-        sort_entries(&mut e, 2, false);
+        sort_entries(&mut e, 2, false, true);
         assert_eq!(e.iter().map(|e| e.name.as_str()).collect::<Vec<_>>(), vec!["d", "big", "small"]);
     }
 

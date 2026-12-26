@@ -121,5 +121,20 @@
   "Création": "Created",
   "Dimensions": "Dimensions",
   "Partage et permissions": "Sharing & Permissions",
-  "Aller à un dossier ou lancer une commande…": "Jump to a folder or run a command…"
+  "Aller à un dossier ou lancer une commande…": "Jump to a folder or run a command…",
+  "Réglages…": "Settings…",
+  "Réglages": "Settings",
+  "Apparence": "Appearance",
+  "Système": "System",
+  "Clair": "Light",
+  "Sombre": "Dark",
+  "Densité": "Density",
+  "Compacte": "Compact",
+  "Normale": "Default",
+  "Aérée": "Comfortable",
+  "Taille du texte": "Text size",
+  "Taille des icônes": "Icon size",
+  "Lignes alternées": "Alternating row colors",
+  "Aperçus sur les icônes": "Icon previews",
+  "Dossiers en premier": "Folders first"
 }
