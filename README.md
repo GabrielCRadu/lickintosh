@@ -268,3 +268,5 @@ lickintosh is free software, released under the [GNU General Public License v3.0
 </a>
 
 </div>
+
+Icônes teintées (option) : [macos-tahoe-liquid-kde](https://github.com/lestercorderomurillo/macos-tahoe-liquid-kde) de Lester Cordero Murillo, GPL-3.0, téléchargées par `setup.fish`.

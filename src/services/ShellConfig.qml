@@ -143,6 +143,7 @@ Singleton {
                 property real   glassDarkenThreshold: 0.70
                 property real   glassDarkenStrength: 0.50
                 property string accentOverride: ""
+                property bool   tintedIcons:    false
                 property bool   blurApplied:  false
                 property string blurStatus:   ""
             }

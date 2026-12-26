@@ -51,8 +51,10 @@ Singleton {
         var cmd = [verb, address, root.shaderDir + "/" + e.vert + ".vert", root.shaderDir + "/" + e.frag + ".frag", e.cols, e.rows, String(e.duration), 8000, 8000, 8000, 8000]
         if (e.icon) {
             var r = root.rectProvider ? root.rectProvider(key) : null
-            if (!r)
-                return false
+            if (!r) {
+                var s = Quickshell.screens[0]
+                r = { x: s.width / 2 - 24, y: s.height - 48, w: 48, h: 48 }
+            }
             cmd.push(root._num(r.x), root._num(r.y), root._num(r.w), root._num(r.h))
         }
         fxd.write(cmd.join("\t") + "\n")
@@ -141,12 +143,7 @@ Singleton {
             root._endLaunch(key, root.launches[key].stamp)
             break
         }
-        if (!root.effect)
-            return
-        if (!root.effect.icon)
-            root._play("fx", f[1], appId)
-        else if (launched !== "")
-            root._play("fx", f[1], launched)
+        root._play("fx", f[1], launched || appId)
     }
 
     function _move(address, workspace, follow) {

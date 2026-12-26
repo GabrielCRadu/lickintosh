@@ -455,6 +455,13 @@ ContentPage {
                 }
             }
         }
+
+        ConfigSwitch {
+            text: I18n.tr("Icônes teintées")
+            description: I18n.tr("Les icônes d'applications du Dock, du bureau et de Spotlight suivent la couleur d'accentuation.")
+            checked: ShellConfig.options.appearance.tintedIcons
+            onToggled: function(v) { ShellConfig.options.appearance.tintedIcons = v }
+        }
     }
 
     ContentSection {

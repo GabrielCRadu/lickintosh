@@ -163,7 +163,7 @@ Item {
         anchors.centerIn: parent
         width: root.iconSize
         height: root.iconSize
-        source: Qt.resolvedUrl(Quickshell.shellDir + "/assets/icons/notch/" + (root.muted ? "mic-off.svg" : "mic.svg"))
+        source: Qt.resolvedUrl(Quickshell.shellDir + "/assets/icons/microphone/" + (root.muted ? "mic-off.svg" : "mic.svg"))
         preferredRendererType: VectorImage.CurveRenderer
         opacity: !root.hasSource ? 0.35 : (micMouse.containsMouse ? 0.75 : 1.0)
 

@@ -207,6 +207,7 @@ Rectangle {
             Layout.preferredHeight: 80
             radius: 11
             color: "#0A0A0A"
+            opacity: NotchState.visualState === "idle" ? 1 : 0
 
             function publishCenter() {
                 if (visible)
