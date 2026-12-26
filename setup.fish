@@ -189,7 +189,7 @@ test $dev_mode -eq 1; and set -g hypr_dst ~/.config/hypr-dev
 set -g setup_only_assets archives config
 set -g unpacked ~/.cache/$lk/assets
 set -g managed shell.qml settings.qml installer.qml components services ui tools
-set -g required_tools 'magick|convert:imagemagick' brightnessctl:brightnessctl playerctl:playerctl wl-copy:wl-clipboard grim:grim slurp:slurp hyprpicker:hyprpicker jq:jq curl:curl python3:python xdg-open:xdg-utils xdg-user-dir:xdg-user-dirs pw-dump:pipewire wpctl:wireplumber nmcli:networkmanager bluetoothctl:bluez upower:upower powerprofilesctl:power-profiles-daemon 'wpa_supplicant|iwctl:wpa_supplicant' hyprpolkitagent:hyprpolkitagent dconf:dconf qt6ct:qt6ct hyprpm:hyprpm
+set -g required_tools 'magick|convert:imagemagick' brightnessctl:brightnessctl playerctl:playerctl wl-copy:wl-clipboard grim:grim slurp:slurp hyprpicker:hyprpicker jq:jq curl:curl python3:python fastfetch:fastfetch xdg-open:xdg-utils xdg-user-dir:xdg-user-dirs pw-dump:pipewire wpctl:wireplumber nmcli:networkmanager bluetoothctl:bluez upower:upower powerprofilesctl:power-profiles-daemon 'wpa_supplicant|iwctl:wpa_supplicant' hyprpolkitagent:hyprpolkitagent dconf:dconf qt6ct:qt6ct hyprpm:hyprpm
 
 set -l orig_argv $argv
 argparse skip-deps no-launch no-hypr reinstall doctor uninstall rollback y/yes deps-plan deps-only gui cli plugin-hyprpm plugin-local hyprbars no-hyprbars agent -- $argv; or exit 1
@@ -1121,6 +1121,11 @@ function run_uninstall
     end
     unpack_assets
     sh $src/assets/config/hypr/hyprlua/app-buttons.sh on >/dev/null 2>&1
+    if grep -qs lickintosh-logo ~/.config/fastfetch/config.jsonc
+        rm -f ~/.config/fastfetch/config.jsonc
+        test -e ~/.config/fastfetch/config.jsonc.before-lickintosh; and mv ~/.config/fastfetch/config.jsonc.before-lickintosh ~/.config/fastfetch/config.jsonc
+    end
+    rm -f ~/.config/fastfetch/lickintosh-logo.txt
     set -l uid (id -u)
     set -l data
     set -a data $qs_dst ~/.config/lickintosh ~/.local/state/lickintosh ~/.cache/lickintosh ~/.local/share/lickintosh ~/.local/lib/lickintosh ~/.config/macos-shell ~/.local/share/quickshell/battery-history.csv ~/.cache/quickshell/wallpaper_thumbs
@@ -1942,21 +1947,31 @@ end
 
 say "Icones teintees (couleur d'accentuation)"
 set -l tint_dir ~/.local/share/$lk/tinted
-set -l tint_commit 40524cf0f8cbf23700f687ac85108127850f5a8d
-if test -f $tint_dir/SOURCE
+if not test -f $unpacked/tinted/SOURCE
+    msg "    icones teintees absentes des archives, etape ignoree"
+else if cmp -s $unpacked/tinted/SOURCE $tint_dir/SOURCE
     msg "    icones teintees deja installees"
-else if not command -q git; or not command -q python3
-    msg "    git ou python3 manquant, icones teintees non installees"
-else if ask "    Telecharger les icones teintees (environ 200 Mo) ?"
-    set -l tint_clone ~/.cache/$lk/tinted-src
-    rm -rf $tint_clone
-    mkdir -p $tint_clone
-    if run_logged "icones teintees (telechargement)" sh -c 'cd "$1" && git init -q && git remote add origin https://github.com/lestercorderomurillo/macos-tahoe-liquid-kde && git sparse-checkout set src/offline/icons/prebuilt && git fetch -q --depth 1 --filter=blob:none origin "$2" && git checkout -q FETCH_HEAD && LICKINTOSH_DATA="$3" python3 "$4" install "$1"' sh $tint_clone $tint_commit ~/.local/share/$lk $src/tools/tinted-icons.py
-        msg "    icones teintees installees : active-les dans Reglages, Apparence"
-    else
-        msg "    echec du telechargement des icones teintees, relance setup.fish plus tard"
-    end
-    rm -rf $tint_clone
+else
+    rm -rf $tint_dir
+    mkdir -p (dirname $tint_dir)
+    cp -a $unpacked/tinted $tint_dir
+    msg "    icones teintees installees : active-les dans Reglages, Apparence"
+end
+
+say "Fastfetch Lickintosh"
+set -l ff_dir ~/.config/fastfetch
+set -l ff_src $src/assets/config/fastfetch
+mkdir -p $ff_dir
+cp -f $ff_src/lickintosh-logo.txt $ff_dir/lickintosh-logo.txt
+if not test -e $ff_dir/config.jsonc; or grep -q lickintosh-logo $ff_dir/config.jsonc
+    cp -f $ff_src/config.jsonc $ff_dir/config.jsonc
+    msg "    fastfetch configure"
+else if ask "    Remplacer ta configuration fastfetch ? (sauvegarde faite avant)"
+    cp -a $ff_dir/config.jsonc $ff_dir/config.jsonc.before-lickintosh
+    cp --remove-destination $ff_src/config.jsonc $ff_dir/config.jsonc
+    msg "    fastfetch configure"
+else
+    msg "    configuration fastfetch conservee"
 end
 
 say "Applications GTK (dconf)"

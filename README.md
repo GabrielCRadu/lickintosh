@@ -109,10 +109,12 @@
 <summary>Show / hide</summary>
 
 ```sh
-git clone https://github.com/kelian-4/lickintosh.git
+git clone --depth 1 https://github.com/kelian-4/lickintosh.git
 cd lickintosh
 ./setup.sh
 ```
+
+`--depth 1` downloads only the latest version, without the history, which is much lighter.
 
 The installer is written for fish. `./setup.sh` works from any shell: if fish is missing it offers to install it with your package manager, then runs `setup.fish` with the same options. If fish is already installed you can run `./setup.fish` directly. Don't run it as root: it asks for `sudo` (or `doas`) itself when needed.
 
@@ -269,4 +271,4 @@ lickintosh is free software, released under the [GNU General Public License v3.0
 
 </div>
 
-Icônes teintées (option) : [macos-tahoe-liquid-kde](https://github.com/lestercorderomurillo/macos-tahoe-liquid-kde) de Lester Cordero Murillo, GPL-3.0, téléchargées par `setup.fish`.
+Icônes teintées (option) : [macos-tahoe-liquid-kde](https://github.com/lestercorderomurillo/macos-tahoe-liquid-kde) de Lester Cordero Murillo, GPL-3.0, icônes Glass réduites à 256 px et livrées dans `src/assets/archives`, installées par `setup.fish`.
