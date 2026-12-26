@@ -303,3 +303,8 @@ E||Telecharger les icones teintees (environ 200 Mo) ?||Download the tinted icons
 E||icones teintees installees : active-les dans Reglages, Apparence||tinted icons installed: enable them in Settings, Appearance||iconos tintados instalados: activalos en Ajustes, Apariencia||END
 E||echec du telechargement des icones teintees, relance setup.fish plus tard||tinted icons download failed, run setup.fish again later||fallo la descarga de los iconos tintados, vuelve a ejecutar setup.fish mas tarde||END
 F||icones teintees (telechargement)||tinted icons (download)||iconos tintados (descarga)||END
+E||Decompression des polices, icones et curseurs||Unpacking fonts, icons and cursors||Descomprimiendo fuentes, iconos y cursores||END
+E||echec de la decompression des archives de assets/archives||could not unpack the archives in assets/archives||fallo al descomprimir los archivos de assets/archives||END
+E||aucune police dans les archives, etape ignoree||no font in the archives, step skipped||ninguna fuente en los archivos, paso omitido||END
+E||aucun theme dans les archives, etape ignoree||no theme in the archives, step skipped||ningun tema en los archivos, paso omitido||END
+E||curseur absent des archives, etape ignoree||cursor missing from the archives, step skipped||cursor ausente de los archivos, paso omitido||END

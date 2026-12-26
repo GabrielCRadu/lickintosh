@@ -186,7 +186,8 @@ set -g wallpapers_dst ~/Pictures/wallpapers
 set -g hypr_dst ~/.config/hypr
 test $dev_mode -eq 1; and set -g hypr_dst ~/.config/hypr-dev
 
-set -g setup_only_assets fonts icons_desktop MacOS-Tahoe-Cursor config
+set -g setup_only_assets archives config
+set -g unpacked ~/.cache/$lk/assets
 set -g managed shell.qml settings.qml installer.qml components services ui tools
 set -g required_tools 'magick|convert:imagemagick' brightnessctl:brightnessctl playerctl:playerctl wl-copy:wl-clipboard grim:grim slurp:slurp hyprpicker:hyprpicker jq:jq curl:curl python3:python xdg-open:xdg-utils xdg-user-dir:xdg-user-dirs pw-dump:pipewire wpctl:wireplumber nmcli:networkmanager bluetoothctl:bluez upower:upower powerprofilesctl:power-profiles-daemon 'wpa_supplicant|iwctl:wpa_supplicant' hyprpolkitagent:hyprpolkitagent dconf:dconf qt6ct:qt6ct hyprpm:hyprpm
 
@@ -1099,19 +1100,33 @@ function restore_or_remove --argument-names file
     end
 end
 
+function unpack_assets
+    set -l archives $src/assets/archives/*.tar.xz
+    test (count $archives) -gt 0; or return 1
+    set -l stamp (cat $archives | cksum | string replace -a ' ' -)
+    test -f $unpacked/.stamp; and test (cat $unpacked/.stamp) = "$stamp"; and return 0
+    rm -rf $unpacked
+    mkdir -p $unpacked
+    for a in $archives
+        tar -xJf $a -C $unpacked; or return 1
+    end
+    echo $stamp >$unpacked/.stamp
+end
+
 function run_uninstall
     say "Desinstallation de Lickintosh"
     if test -e $qs_dst; and test (realpath $src) = (realpath $qs_dst)
         msg "    le depot est le dossier du shell ($qs_dst) : desinstallation refusee pour ne pas supprimer le depot." >&2
         return 1
     end
+    unpack_assets
     sh $src/assets/config/hypr/hyprlua/app-buttons.sh on >/dev/null 2>&1
     set -l uid (id -u)
     set -l data
     set -a data $qs_dst ~/.config/lickintosh ~/.local/state/lickintosh ~/.cache/lickintosh ~/.local/share/lickintosh ~/.local/lib/lickintosh ~/.config/macos-shell ~/.local/share/quickshell/battery-history.csv ~/.cache/quickshell/wallpaper_thumbs
     set -a data (find ~/.cache/quickshell -maxdepth 1 \( -name 'spotlight_*' -o -name 'clip_*.lock' \) 2>/dev/null)
     set -a data (find /tmp $XDG_RUNTIME_DIR -maxdepth 1 \( -name 'lens.png' -o -name 'qs-ai-stt-*' -o -name 'shell-gemini*' -o -name 'lickintosh-startup-lock*' \) 2>/dev/null)
-    set -l themes (basename -a (find $src/assets/icons_desktop -mindepth 1 -maxdepth 1 -type d 2>/dev/null) MacOS-Tahoe-Cursor)
+    set -l themes (basename -a (find $unpacked/icons_desktop -mindepth 1 -maxdepth 1 -type d 2>/dev/null) MacOS-Tahoe-Cursor)
     set -l present
     for p in $data $fonts_dst
         test -e $p; and set -a present $p
@@ -1521,10 +1536,16 @@ if set -q _flag_deps_only
     test (count $blocking) -eq 0; and exit 0; or exit 1
 end
 
+say "Decompression des polices, icones et curseurs"
+if not unpack_assets
+    msg "    echec de la decompression des archives de assets/archives" >&2
+    exit 1
+end
+
 say "Polices"
-set -l fonts (find $src/assets/fonts -type f \( -iname '*.otf' -o -iname '*.ttf' \) 2>/dev/null | sort)
+set -l fonts (find $unpacked/fonts -type f \( -iname '*.otf' -o -iname '*.ttf' \) 2>/dev/null | sort)
 if test (count $fonts) -eq 0
-    msg "    aucune police dans assets/fonts, etape ignoree"
+    msg "    aucune police dans les archives, etape ignoree"
 else
     set -l conflicts
     for f in $fonts
@@ -1573,9 +1594,9 @@ else
 end
 
 say "Icones"
-set -l themes (find $src/assets/icons_desktop -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort)
+set -l themes (find $unpacked/icons_desktop -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort)
 if test (count $themes) -eq 0
-    msg "    aucun theme dans assets/icons_desktop, etape ignoree"
+    msg "    aucun theme dans les archives, etape ignoree"
 else
     mkdir -p $icons_dst
     for t in $themes
@@ -1597,10 +1618,10 @@ else
 end
 
 say "Curseur"
-set -l cursor_src $src/assets/MacOS-Tahoe-Cursor
+set -l cursor_src $unpacked/MacOS-Tahoe-Cursor
 test -d $cursor_src/MacOS-Tahoe-Cursor/cursors; and set cursor_src $cursor_src/MacOS-Tahoe-Cursor
 if not test -d $cursor_src
-    msg "    assets/MacOS-Tahoe-Cursor est absent, etape ignoree"
+    msg "    curseur absent des archives, etape ignoree"
 else
     test -d $cursor_src/cursors; or msg "    attention : $cursor_src ne contient pas de dossier cursors"
     set -l cursor_install 1
@@ -1997,7 +2018,7 @@ else
 end
 
 say "Icones : dossier XDG (KDE)"
-for xdg_name in (basename -a (find $src/assets/icons_desktop -mindepth 1 -maxdepth 1 -type d 2>/dev/null) MacOS-Tahoe-Cursor)
+for xdg_name in (basename -a (find $unpacked/icons_desktop -mindepth 1 -maxdepth 1 -type d 2>/dev/null) MacOS-Tahoe-Cursor)
     link_xdg_icon $xdg_name
 end
 
