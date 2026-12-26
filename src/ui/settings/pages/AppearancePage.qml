@@ -176,6 +176,146 @@ ContentPage {
         }
     }
 
+    function applyWindowBars() {
+        const bars = ShellConfig.options.windowBars
+        Quickshell.execDetached(["sh", "-c",
+            "mkdir -p \"$HOME/.config/lickintosh\" && printf 'enabled=%s\\nright=%s\\n' \"$1\" \"$2\" > \"$HOME/.config/lickintosh/bars.conf\" && hyprctl reload",
+            "sh", bars.enabled ? "1" : "0", bars.buttonsRight ? "1" : "0"])
+    }
+
+    ContentSection {
+        title: I18n.tr("Animation des fenêtres")
+
+        Repeater {
+            model: [
+                { id: "none", label: "Aucune (celle d'Hyprland)" },
+                { id: "genie", label: "Génie" },
+                { id: "scale", label: "Échelle" },
+                { id: "paper", label: "Papier froissé" },
+                { id: "burn", label: "Brûlure" },
+                { id: "drop", label: "Goutte d'eau" },
+                { id: "shatter", label: "Verre brisé" }
+            ]
+
+            Item {
+                id: choice
+
+                required property var modelData
+                readonly property bool selected: ShellConfig.options.appearance.windowAnimation === choice.modelData.id
+
+                Layout.fillWidth: true
+                implicitHeight: 24
+
+                Rectangle {
+                    anchors.fill: parent
+                    anchors.margins: -4
+                    radius: 8
+                    color: choiceMouse.containsMouse ? Theme.fillRow : "transparent"
+                }
+
+                CFText {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: I18n.tr(choice.modelData.label)
+                    font.pixelSize: 14
+                    color: Theme.textPrimary
+                }
+
+                Rectangle {
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 16
+                    height: 16
+                    radius: 8
+                    color: "transparent"
+                    border.width: choice.selected ? 5 : 1
+                    border.color: choice.selected ? Theme.accent : Theme.textPrimary
+                }
+
+                MouseArea {
+                    id: choiceMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: ShellConfig.options.appearance.windowAnimation = choice.modelData.id
+                }
+            }
+        }
+    }
+
+    ContentSection {
+        title: I18n.tr("Barres de titre")
+
+        ConfigSwitch {
+            text: I18n.tr("Afficher les barres de titre")
+            description: I18n.tr("Les applications retrouvent leurs propres boutons quand c'est désactivé, après leur redémarrage.")
+            checked: ShellConfig.options.windowBars.enabled
+            onToggled: function(v) {
+                ShellConfig.options.windowBars.enabled = v
+                root.applyWindowBars()
+            }
+        }
+
+        ConfigSwitch {
+            text: I18n.tr("Boutons à droite")
+            enabled: ShellConfig.options.windowBars.enabled
+            checked: ShellConfig.options.windowBars.buttonsRight
+            onToggled: function(v) {
+                ShellConfig.options.windowBars.buttonsRight = v
+                root.applyWindowBars()
+            }
+        }
+    }
+
+    function applyCapture() {
+        const glass = ShellConfig.options.glass
+        Quickshell.execDetached(["sh", "-c",
+            "mkdir -p \"$HOME/.config/lickintosh\" && printf 'scale=%s\\nmax_fps=%s\\n' \"$1\" \"$2\" > \"$HOME/.config/lickintosh/capture.conf\" && hyprctl reload",
+            "sh", String(glass.captureScale), String(glass.captureMaxFps)])
+    }
+
+    ContentSection {
+        title: I18n.tr("Capture du verre")
+
+        ConfigSlider {
+            text: I18n.tr("Réduction de la capture (1/n)")
+            from: 1
+            to: 8
+            value: ShellConfig.options.glass.captureScale
+            onMoved: function(v) {
+                if (Math.round(v) === ShellConfig.options.glass.captureScale) return
+                ShellConfig.options.glass.captureScale = Math.round(v)
+                captureApply.restart()
+            }
+        }
+
+        ConfigSlider {
+            text: I18n.tr("Images par seconde maximum (0 : sans limite)")
+            from: 0
+            to: 120
+            value: ShellConfig.options.glass.captureMaxFps
+            onMoved: function(v) {
+                if (Math.round(v) === ShellConfig.options.glass.captureMaxFps) return
+                ShellConfig.options.glass.captureMaxFps = Math.round(v)
+                captureApply.restart()
+            }
+        }
+
+        ConfigSwitch {
+            text: I18n.tr("Flou sans traînées")
+            description: I18n.tr("Évite les traînées sur les détails nets, avec un flou moins précis.")
+            checked: ShellConfig.options.glass.denseBlur
+            onToggled: function(v) {
+                ShellConfig.options.glass.denseBlur = v
+            }
+        }
+    }
+
+    Timer {
+        id: captureApply
+        interval: 500
+        onTriggered: root.applyCapture()
+    }
+
     ContentSection {
         title: I18n.tr("Style de l'interface")
 
@@ -314,6 +454,13 @@ ContentPage {
                     }
                 }
             }
+        }
+
+        ConfigSwitch {
+            text: I18n.tr("Icônes teintées")
+            description: I18n.tr("Les icônes d'applications du Dock, du bureau et de Spotlight suivent la couleur d'accentuation.")
+            checked: ShellConfig.options.appearance.tintedIcons
+            onToggled: function(v) { ShellConfig.options.appearance.tintedIcons = v }
         }
     }
 

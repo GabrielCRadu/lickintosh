@@ -39,6 +39,8 @@ Scope {
 
     property bool pinned:         !ShellConfig.options.dockAppearance.hoverToReveal
     property var  clientList:     []
+    property var  _icons:         []
+    property var  dockWindow:     null
     property string _clientsSignature: ""
     property bool fullscreenActive: false
     property var  cycleIndex:     ({})
@@ -101,6 +103,37 @@ Scope {
         _stateSave.running = true
     }
 
+    function iconRectFor(appId) {
+        var id = (appId || "").toLowerCase()
+        var win = dockRoot.dockWindow
+        if (id === "" || !win)
+            return null
+        var best = null
+        for (var i = 0; i < dockRoot._icons.length; i++) {
+            var ic = dockRoot._icons[i]
+            var k = ((ic.groupKey || "") + "").toLowerCase()
+            var c = ((ic.appCmd || "") + "").toLowerCase()
+            var hit = (k !== "" && (k === id || k.indexOf(id) !== -1 || id.indexOf(k) !== -1))
+                   || (c !== "" && (c === id || c.indexOf(id) !== -1 || id.indexOf(c) !== -1))
+            if (hit) { best = ic; break }
+        }
+        if (!best) return null
+        var p = best.mapToItem(null, 0, 0)
+        var x = p.x + (dockRoot.isRight ? win.screen.width - win.width : 0)
+        var y = p.y + (dockRoot.isBottom ? win.screen.height - win.height : 0)
+        x = Math.max(0, Math.min(x, win.screen.width - best.width))
+        y = Math.max(0, Math.min(y, win.screen.height - best.height))
+        return { x: x, y: y, w: best.width, h: best.height, output: win.screen.name }
+    }
+
+    function dockFallbackRect() {
+        var win = dockRoot.dockWindow
+        if (!win) return null
+        var x = dockRoot.isLeft ? 0 : (dockRoot.isRight ? win.screen.width - dockRoot.dockHeight : win.screen.width / 2 - 24)
+        var y = dockRoot.isTop ? 0 : (dockRoot.isBottom ? win.screen.height - dockRoot.dockHeight : win.screen.height / 2 - 24)
+        return { x: x, y: y, w: 48, h: 48, output: win.screen.name }
+    }
+
     function resolveIcon(appId) {
         return IconResolver.forAppId(appId)
     }
@@ -113,7 +146,7 @@ Scope {
         if (dockRoot.pinnedKey(entry) === "launchpad")
             return Qt.resolvedUrl("file://" + Quickshell.shellDir + "/assets/pngs/launchpad.png")
         if (dockRoot.pinnedKey(entry) === "settings-app")
-            return Qt.resolvedUrl("file://" + Quickshell.env("HOME") + "/.icons/" + Theme.iconTheme + "/apps/scalable/preferences-system.svg")
+            return TintedIcons.path("gnome-settings") || Qt.resolvedUrl("file://" + Quickshell.env("HOME") + "/.icons/" + Theme.iconTheme + "/apps/scalable/preferences-system.svg")
         if (dockRoot._isThemeName(entry.icon)) {
             var byName = IconResolver.byName(entry.icon)
             if (byName !== "") return byName
@@ -357,8 +390,8 @@ Scope {
                 var d    = JSON.parse(_activeWsOut.text)
                 var wsId = d.id
                 for (var i = 0; i < _activeWsQuery.pendingAddresses.length; i++) {
-                    dockRoot.dispatchLua('hl.dsp.window.move({ workspace = ' + wsId + ', window = "address:' +
-                                          _activeWsQuery.pendingAddresses[i] + '", follow = true })')
+                    var address = _activeWsQuery.pendingAddresses[i]
+                    WindowFx.restore(address, dockRoot.restoreKey(address), wsId)
                 }
             } catch (e) {}
         }
@@ -437,6 +470,7 @@ Scope {
         _hyprClients.running = true
         _hyprActive.running  = true
         _stateLoad.running   = true
+        WindowFx.rectProvider = function(appId) { return dockRoot.iconRectFor(appId) || dockRoot.dockFallbackRect() }
         if (!dockRoot.pinned) _hideTimer.restart()
     }
 
@@ -707,8 +741,58 @@ Scope {
     function hideWindows() {
         var wsName = "special:" + dockRoot.hiddenWorkspaceName(dockRoot.menuGroupKey)
         for (var i = 0; i < dockRoot.menuInstances.length; i++)
-            dockRoot.dispatchLua('hl.dsp.window.move({ workspace = "' + wsName + '", window = "address:' +
-                                  dockRoot.menuInstances[i].address + '", follow = false })')
+            WindowFx.minimize(dockRoot.menuInstances[i].address, dockRoot.menuGroupKey, wsName)
+    }
+
+    function minimizeWindow(address, appId) {
+        var key = appId.toLowerCase()
+        WindowFx.minimize(address, key, "special:" + dockRoot.hiddenWorkspaceName(key))
+    }
+
+    function restoreKey(address) {
+        for (var i = 0; i < dockRoot.clientList.length; i++)
+            if (dockRoot.clientList[i].address === address)
+                return dockRoot.resolveAppId(dockRoot.clientList[i]).toLowerCase()
+        return ""
+    }
+
+    function launchNames(cmd, name) {
+        var words = (cmd || "").trim().split(/\s+/)
+        var names = [(name || "").replace(/\s+/g, "-"), words[0].split("/").pop()]
+        if (words[0] === "flatpak" || words[0] === "gtk-launch")
+            names = [names[0], words[words.length - 1]]
+        return names
+    }
+
+    Connections {
+        target: Hyprland
+        function onRawEvent(event) {
+            if (event.name === "custom" && event.data === "lickintosh-minimize") {
+                _minimizeActive.running = true
+            } else if (event.name === "minimized") {
+                var parts = event.data.split(",")
+                var address = "0x" + parts[0]
+                var key = parts[1] === "1" ? dockRoot.restoreKey(address) : ""
+                if (key !== "")
+                    dockRoot.minimizeWindow(address, key)
+            }
+        }
+    }
+
+    Process {
+        id: _minimizeActive
+        command: ["sh", "-c", "hyprctl activewindow -j 2>/dev/null"]
+        stdout: StdioCollector { id: _minimizeActiveOut }
+        onExited: {
+            try {
+                var d = JSON.parse(_minimizeActiveOut.text)
+                if (d.address)
+                    dockRoot.minimizeWindow(d.address, dockRoot.resolveAppId({
+                        cls: d.class || "", initialClass: d.initialClass || "",
+                        title: d.title || "", initialTitle: d.initialTitle || "", pid: d.pid
+                    }))
+            } catch (e) {}
+        }
     }
 
     function unhideWindows() {
@@ -753,6 +837,7 @@ Scope {
         sourceComponent: Component {
             PanelWindow {
                 id: dockWin
+                Component.onCompleted: dockRoot.dockWindow = dockWin
 
                 screen: {
                     var focused = Hyprland.focusedMonitor
@@ -951,10 +1036,13 @@ Scope {
                                             dockRoot.cycleWindow(_groupKey, _inst)
                                         else if (appCmd === "__launchpad__")
                                             LauncherState.openApplications()
-                                        else if (appCmd === "__settings-app__" || (appCmd === "" && modelData.name === "Settings"))
+                                        else if (appCmd === "__settings-app__" || (appCmd === "" && modelData.name === "Settings")) {
+                                            WindowFx.expectLaunch(_groupKey, ["quickshell"])
                                             dockRoot.launchSettingsApp()
-                                        else
+                                        } else {
+                                            WindowFx.expectLaunch(_groupKey, dockRoot.launchNames(appCmd, modelData.name))
                                             dockRoot.launchDetached(appCmd)
+                                        }
                                     }
                                 }
                             }
@@ -1551,6 +1639,12 @@ Scope {
     component DockIcon: Item {
         id: iconItem
 
+        Component.onCompleted: dockRoot._icons.push(iconItem)
+        Component.onDestruction: {
+            var i = dockRoot._icons.indexOf(iconItem)
+            if (i >= 0) dockRoot._icons.splice(i, 1)
+        }
+
         property string appName:       ""
         property string appCmd:        ""
         property string appIconPath:   ""
@@ -1594,6 +1688,18 @@ Scope {
 
         signal clicked()
         signal reorderRequested(int fromIndex, int toIndex)
+
+        readonly property bool launching: groupKey !== "" && WindowFx.launches[groupKey] !== undefined
+        property real bounce: 0
+
+        SequentialAnimation {
+            running: iconItem.launching
+            loops: Animation.Infinite
+            onRunningChanged: if (!running) iconItem.bounce = 0
+            NumberAnimation { target: iconItem; property: "bounce"; from: 0; to: -22; duration: 300; easing.type: Easing.OutQuad }
+            NumberAnimation { target: iconItem; property: "bounce"; from: -22; to: 0; duration: 300; easing.type: Easing.InQuad }
+            PauseAnimation { duration: 80 }
+        }
 
         readonly property real iconCenterX: (dockRoot.isVertical ? y : x) + dockRoot.baseIconSize / 2
         readonly property real slotWidth:   dockRoot.baseIconSize + dockRoot.iconSpacing
@@ -1649,6 +1755,10 @@ Scope {
                            : dockRoot.isLeft   ? Item.Left
                            : Item.Right
             scale:           iconItem.magFactor
+            transform: Translate {
+                x: dockRoot.isLeft ? -iconItem.bounce : (dockRoot.isRight ? iconItem.bounce : 0)
+                y: dockRoot.isBottom ? iconItem.bounce : (dockRoot.isTop ? -iconItem.bounce : 0)
+            }
 
             Behavior on x {
                 NumberAnimation { duration: 90; easing.type: Easing.OutQuad }

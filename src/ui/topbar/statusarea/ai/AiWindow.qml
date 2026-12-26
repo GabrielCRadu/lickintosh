@@ -342,12 +342,12 @@ Scope {
 
                 Item {
                     id: panelViewport
-                    anchors.top:          StatusLayout.isBottomBar ? undefined : parent.top
-                    anchors.bottom:       StatusLayout.isBottomBar ? parent.bottom : undefined
+                    anchors.top:          (StatusLayout.isBottomBar || StatusLayout.isVerticalBar) ? undefined : parent.top
+                    anchors.bottom:       (StatusLayout.isBottomBar || StatusLayout.isVerticalBar) ? parent.bottom : undefined
                     anchors.left:         StatusLayout.isLeftBar ? parent.left : undefined
                     anchors.right:        StatusLayout.isLeftBar ? undefined : parent.right
-                    anchors.topMargin:    StatusLayout.isTopBar ? (37 + StatusLayout.topBarOffset) : (StatusLayout.isVerticalBar ? 14 : 0)
-                    anchors.bottomMargin: StatusLayout.isBottomBar ? (StatusLayout.edgeInset + 8) : 0
+                    anchors.topMargin:    StatusLayout.isTopBar ? (37 + StatusLayout.topBarOffset) : 0
+                    anchors.bottomMargin: StatusLayout.isBottomBar ? (StatusLayout.edgeInset + 8) : (StatusLayout.isVerticalBar ? 14 : 0)
                     anchors.leftMargin:   StatusLayout.isLeftBar ? (StatusLayout.edgeInset + 10) : 0
                     anchors.rightMargin:  StatusLayout.isRightBar ? (StatusLayout.edgeInset + 10) : (StatusLayout.isLeftBar ? 0 : 10)
                     width: 320
@@ -355,7 +355,7 @@ Scope {
                     z: 1
                     opacity: win.showProgress
                     scale: 0.95 + 0.05 * win.showProgress
-                    transformOrigin: StatusLayout.isBottomBar ? Item.BottomRight : (StatusLayout.isLeftBar ? Item.TopLeft : Item.TopRight)
+                    transformOrigin: StatusLayout.isLeftBar ? Item.BottomLeft : ((StatusLayout.isBottomBar || StatusLayout.isRightBar) ? Item.BottomRight : Item.TopRight)
 
                     MouseArea {
                         anchors.fill: parent

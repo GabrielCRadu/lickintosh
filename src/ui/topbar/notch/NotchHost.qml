@@ -78,6 +78,7 @@ Item {
         }
         y: {
             var raw = root.edge === "bottom" ? (root.height - height - root.topOffset)
+                    : (root.sideEdge && StatusLayout.notchVerticalInBar && StatusLayout.verticalNotchCenter > 0) ? (StatusLayout.verticalNotchCenter - height / 2)
                     : root.sideEdge          ? ((root.height - height) / 2)
                     : root.topOffset
             return Math.max(root.edgeMinPad, Math.min(raw, Math.max(root.edgeMinPad, root.height - height - root.edgeMinPad)))

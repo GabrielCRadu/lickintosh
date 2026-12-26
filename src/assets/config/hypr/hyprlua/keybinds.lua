@@ -6,7 +6,6 @@ hl.bind(mainMod .. " + space", hl.dsp.global("quickshell:spotlight"))
 hl.bind("CTRL + " .. mainMod .. " + Q", hl.dsp.global("lickintosh:lock"))
 
 hl.bind(mainMod .. " + F", hl.dsp.window.fullscreen())
-hl.bind(mainMod .. " + Q", hl.dsp.window.close())
 hl.bind(mainMod .. " + V", hl.dsp.window.float())
 hl.bind(mainMod .. " + P", hl.dsp.window.pseudo())
 hl.bind("ALT + " .. mainMod .. " + Escape", hl.dsp.exec_cmd("hyprctl kill"))

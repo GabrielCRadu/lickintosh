@@ -88,6 +88,11 @@ Singleton {
                 property list<string> trayHidden:   []
             }
 
+            property JsonObject windowBars: JsonObject {
+                property bool enabled:      true
+                property bool buttonsRight: false
+            }
+
             property JsonObject dockAppearance: JsonObject {
                 property bool enable:            true
                 property bool enabled:           true
@@ -103,6 +108,7 @@ Singleton {
                 property int  iconOverflow:      4
                 property real magnification:     1.50
                 property bool magnificationEnabled: true
+                property string minimizeEffect:  "genie"
             }
 
             property JsonObject general: JsonObject {
@@ -118,6 +124,7 @@ Singleton {
                 property string accentColor:  "#1C7AFF"
                 property real   panelOpacity: 0.85
                 property bool   reduceMotion: false
+                property string windowAnimation: "genie"
                 property string mode:         "glass"
                 property string blurPreset:   ""
                 property real   blurWindowOpacity: 0.80
@@ -136,6 +143,7 @@ Singleton {
                 property real   glassDarkenThreshold: 0.70
                 property real   glassDarkenStrength: 0.50
                 property string accentOverride: ""
+                property bool   tintedIcons:    false
                 property bool   blurApplied:  false
                 property string blurStatus:   ""
             }
@@ -227,6 +235,9 @@ Singleton {
                 property bool captureWindowsSeeded: false
                 property int captureIntervalMs: 200
                 property bool compositorScene: true
+                property int captureScale: 1
+                property int captureMaxFps: 0
+                property bool denseBlur: false
                 property string waterStyle: ""
                 property real windowOpacity: 1.0
                 property var windowOpacityByClass: ({ "kitty": 0.3 })

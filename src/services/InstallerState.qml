@@ -56,7 +56,7 @@ Singleton {
     }
 
     function devRun(kind, args) {
-        var script = "t=" + q(shellInstallDir + "/tools/lickintosh-dev") + "; [ -f \"$t\" ] || t=" + q(repoDir + "/src/tools/lickintosh-dev") + "; [ -f \"$t\" ] || { echo 'lickintosh-dev introuvable : mets a jour avec setup.fish'; exit 1; }; export LICKINTOSH_REPO=" + q(repoDir) + "; exec sh \"$t\" \"$@\""
+        var script = polkitAgent + "t=" + q(shellInstallDir + "/tools/lickintosh-dev") + "; [ -f \"$t\" ] || t=" + q(repoDir + "/src/tools/lickintosh-dev") + "; [ -f \"$t\" ] || { echo 'lickintosh-dev introuvable : mets a jour avec setup.fish'; exit 1; }; export LICKINTOSH_REPO=" + q(repoDir) + " LICKINTOSH_ROOT_CMD=pkexec; exec sh \"$t\" \"$@\""
         runMain(kind, ["sh", "-c", script, "sh"].concat(args))
     }
 
@@ -231,8 +231,14 @@ Singleton {
         stepEstSecs = 0
         totalEstSecs = 0
         busy = true
-        runner.command = cmd
+        runner.command = ["setsid"].concat(cmd)
         runner.running = true
+    }
+
+    function stopRunning() {
+        var groups = [runner, depsProc].filter(p => p.running).map(p => String(p.processId))
+        if (groups.length > 0)
+            Quickshell.execDetached(["sh", "-c", "for p; do kill -s TERM -- \"-$p\" 2>/dev/null; done", "sh"].concat(groups))
     }
 
     function installArgs() {
@@ -293,7 +299,7 @@ Singleton {
         depsRunning = true
         depsResult = ""
         depsLog = ""
-        depsProc.command = ["sh", "-c", root.polkitPrelude + "LICKINTOSH_ROOT_CMD=pkexec fish \"$1\" --cli -y --deps-only 2>&1; echo \"[exit $?]\"", "sh", script]
+        depsProc.command = ["setsid", "sh", "-c", root.polkitPrelude + "LICKINTOSH_ROOT_CMD=pkexec fish \"$1\" --cli -y --deps-only 2>&1; echo \"[exit $?]\"", "sh", script]
         depsProc.running = true
     }
 

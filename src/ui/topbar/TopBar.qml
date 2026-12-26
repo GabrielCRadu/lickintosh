@@ -207,12 +207,20 @@ Rectangle {
             Layout.preferredHeight: 80
             radius: 11
             color: "#0A0A0A"
+            opacity: NotchState.visualState === "idle" ? 1 : 0
+
+            function publishCenter() {
+                if (visible)
+                    StatusLayout.verticalNotchCenter = mapToItem(null, 0, height / 2).y
+            }
+            onYChanged: publishCenter()
+            onVisibleChanged: publishCenter()
 
             MouseArea {
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                onEntered: NotchState.setHovered(true)
+                onEntered: { _vNotchPill.publishCenter(); NotchState.setHovered(true) }
                 onExited:  NotchState.setHovered(false)
                 onClicked: NotchState.toggleExpanded()
             }

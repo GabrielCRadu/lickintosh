@@ -3,7 +3,13 @@
 set -g repo (realpath (status dirname))
 set -g src $repo/src
 set -g qs_root ~/.config/quickshell
-set -g qs_name lickintosh
+set -g dev_mode 0
+set -g lk lickintosh
+if test "$LICKINTOSH_DEV" = 1
+    set -g dev_mode 1
+    set -g lk lickintosh-dev
+end
+set -g qs_name $lk
 set -g qs_dst $qs_root/$qs_name
 
 function _detect_lang
@@ -178,13 +184,15 @@ set -g fonts_dst ~/.local/share/fonts/SF
 set -g icons_dst ~/.icons
 set -g wallpapers_dst ~/Pictures/wallpapers
 set -g hypr_dst ~/.config/hypr
+test $dev_mode -eq 1; and set -g hypr_dst ~/.config/hypr-dev
 
-set -g setup_only_assets fonts icons_desktop MacOS-Tahoe-Cursor config
+set -g setup_only_assets archives config
+set -g unpacked ~/.cache/$lk/assets
 set -g managed shell.qml settings.qml installer.qml components services ui tools
-set -g required_tools 'magick|convert:imagemagick' brightnessctl:brightnessctl playerctl:playerctl wl-copy:wl-clipboard grim:grim slurp:slurp hyprpicker:hyprpicker jq:jq curl:curl xdg-open:xdg-utils xdg-user-dir:xdg-user-dirs pw-dump:pipewire wpctl:wireplumber nmcli:networkmanager bluetoothctl:bluez upower:upower powerprofilesctl:power-profiles-daemon 'wpa_supplicant|iwctl:wpa_supplicant' hyprpolkitagent:hyprpolkitagent dconf:dconf qt6ct:qt6ct hyprpm:hyprpm
+set -g required_tools 'magick|convert:imagemagick' brightnessctl:brightnessctl playerctl:playerctl wl-copy:wl-clipboard grim:grim slurp:slurp hyprpicker:hyprpicker jq:jq curl:curl python3:python xdg-open:xdg-utils xdg-user-dir:xdg-user-dirs pw-dump:pipewire wpctl:wireplumber nmcli:networkmanager bluetoothctl:bluez upower:upower powerprofilesctl:power-profiles-daemon 'wpa_supplicant|iwctl:wpa_supplicant' hyprpolkitagent:hyprpolkitagent dconf:dconf qt6ct:qt6ct hyprpm:hyprpm
 
 set -l orig_argv $argv
-argparse skip-deps no-launch no-hypr reinstall doctor uninstall rollback y/yes deps-plan deps-only gui cli plugin-hyprpm plugin-local agent -- $argv; or exit 1
+argparse skip-deps no-launch no-hypr reinstall doctor uninstall rollback y/yes deps-plan deps-only gui cli plugin-hyprpm plugin-local hyprbars no-hyprbars agent -- $argv; or exit 1
 set -q _flag_yes; and set -g assume_yes 1
 if set -q _flag_agent
     set -g assume_yes 1
@@ -335,6 +343,18 @@ function hpm
     env PATH=$hpm_path hyprpm $argv
 end
 
+function hpm_source
+    set -g hpm_url (git -C $repo_active remote get-url origin 2>/dev/null)
+    set -g hpm_branch (git -C $repo_active rev-parse --abbrev-ref HEAD 2>/dev/null)
+    set -l cfg_channel (jq -r '.updates.channel // empty' ~/.config/lickintosh/shell-config.json 2>/dev/null)
+    test -n "$cfg_channel"; and set hpm_branch $cfg_channel
+    set hpm_url (string replace -r '^git@github\.com:' 'https://github.com/' -- $hpm_url)
+    test -d $repo_active/.git; and set hpm_url (path resolve $repo_active)
+    if git -C $repo_active rev-parse --verify -q origin/$hpm_branch >/dev/null 2>&1
+        set hpm_branch origin/$hpm_branch
+    end
+end
+
 function run_logged_lines
     tr '\r' '\n' <$argv[1] 2>/dev/null | sed 's/\x1b\[[0-9;?]*[A-Za-z]//g' | string match -v -r '^\s*$'
 end
@@ -443,6 +463,21 @@ function link_xdg_icon --argument-names name
     else
         msg "    $xdg/$name existe deja, conserve"
     end
+end
+
+function same_tree --argument-names from to
+    test -d $to; and not test -L $to; or return 1
+    diff -rq --no-dereference -x icon-theme.cache $from $to >/dev/null 2>&1
+end
+
+function replace_tree --argument-names from to
+    rm -rf $to.new
+    if not cp -a $from $to.new
+        rm -rf $to.new
+        return 1
+    end
+    rm -rf $to
+    mv $to.new $to
 end
 
 function in_group --argument-names grp
@@ -1065,18 +1100,33 @@ function restore_or_remove --argument-names file
     end
 end
 
+function unpack_assets
+    set -l archives $src/assets/archives/*.tar.xz
+    test (count $archives) -gt 0; or return 1
+    set -l stamp (cat $archives | cksum | string replace -a ' ' -)
+    test -f $unpacked/.stamp; and test (cat $unpacked/.stamp) = "$stamp"; and return 0
+    rm -rf $unpacked
+    mkdir -p $unpacked
+    for a in $archives
+        tar -xJf $a -C $unpacked; or return 1
+    end
+    echo $stamp >$unpacked/.stamp
+end
+
 function run_uninstall
     say "Desinstallation de Lickintosh"
     if test -e $qs_dst; and test (realpath $src) = (realpath $qs_dst)
         msg "    le depot est le dossier du shell ($qs_dst) : desinstallation refusee pour ne pas supprimer le depot." >&2
         return 1
     end
+    unpack_assets
+    sh $src/assets/config/hypr/hyprlua/app-buttons.sh on >/dev/null 2>&1
     set -l uid (id -u)
     set -l data
     set -a data $qs_dst ~/.config/lickintosh ~/.local/state/lickintosh ~/.cache/lickintosh ~/.local/share/lickintosh ~/.local/lib/lickintosh ~/.config/macos-shell ~/.local/share/quickshell/battery-history.csv ~/.cache/quickshell/wallpaper_thumbs
     set -a data (find ~/.cache/quickshell -maxdepth 1 \( -name 'spotlight_*' -o -name 'clip_*.lock' \) 2>/dev/null)
     set -a data (find /tmp $XDG_RUNTIME_DIR -maxdepth 1 \( -name 'lens.png' -o -name 'qs-ai-stt-*' -o -name 'shell-gemini*' -o -name 'lickintosh-startup-lock*' \) 2>/dev/null)
-    set -l themes (basename -a (find $src/assets/icons_desktop -mindepth 1 -maxdepth 1 -type d 2>/dev/null) MacOS-Tahoe-Cursor)
+    set -l themes (basename -a (find $unpacked/icons_desktop -mindepth 1 -maxdepth 1 -type d 2>/dev/null) MacOS-Tahoe-Cursor)
     set -l present
     for p in $data $fonts_dst
         test -e $p; and set -a present $p
@@ -1126,6 +1176,17 @@ function run_uninstall
     msg "    fichiers du shell retires"
     command -q fc-cache; and fc-cache -f
     for f in $hypr_rel
+        if test $f = hyprland.lua
+            if grep -q -- '-- lickintosh$' $hypr_dst/$f
+                sed -i '/-- lickintosh$/d' $hypr_dst/$f
+                msg "    $hypr_dst/$f : lignes Lickintosh retirees"
+                continue
+            end
+            if test (count (baks_of $hypr_dst/$f)) -eq 0; and not cmp -s $hypr_src/$f $hypr_dst/$f
+                msg "    conserve : $hypr_dst/$f"
+                continue
+            end
+        end
         restore_or_remove $hypr_dst/$f
     end
     for d in (find $hypr_dst -mindepth 1 -type d -empty 2>/dev/null | sort -r)
@@ -1138,7 +1199,7 @@ function run_uninstall
         for i in (seq (count $dk))
             string match -q -- $dv[$i] (dconf read /org/gnome/desktop/interface/$dk[$i]); and dconf reset /org/gnome/desktop/interface/$dk[$i]
         end
-        string match -q -- "'close,minimize,maximize:'" (dconf read /org/gnome/desktop/wm/preferences/button-layout); and dconf reset /org/gnome/desktop/wm/preferences/button-layout
+        contains -- (dconf read /org/gnome/desktop/wm/preferences/button-layout) "'close,minimize,maximize:'" "':'"; and dconf reset /org/gnome/desktop/wm/preferences/button-layout
         msg "    reglages GTK (dconf) reinitialises"
     end
     for f in ~/.config/qt6ct/qt6ct.conf ~/.config/kdeglobals
@@ -1217,6 +1278,7 @@ mkdir -p ~/.local/share/lickintosh
 set -g repo_home ~/.config/lickintosh/repo
 set -l repo_real (realpath $repo)
 set -l home_real (realpath -m $repo_home)
+test $dev_mode -eq 1; and set home_real $repo_real
 if test "$repo_real" = "$home_real"
     set -g repo_active $repo_real
 else
@@ -1249,7 +1311,8 @@ else
         msg "Depot : copie (sans .git) dans $repo_home"
     end
 end
-echo $repo_active >~/.local/share/lickintosh/repo
+mkdir -p ~/.local/share/$lk
+echo $repo_active >~/.local/share/$lk/repo
 
 set -l want_gui 0
 if set -q _flag_gui
@@ -1473,10 +1536,16 @@ if set -q _flag_deps_only
     test (count $blocking) -eq 0; and exit 0; or exit 1
 end
 
+say "Decompression des polices, icones et curseurs"
+if not unpack_assets
+    msg "    echec de la decompression des archives de assets/archives" >&2
+    exit 1
+end
+
 say "Polices"
-set -l fonts (find $src/assets/fonts -type f \( -iname '*.otf' -o -iname '*.ttf' \) 2>/dev/null | sort)
+set -l fonts (find $unpacked/fonts -type f \( -iname '*.otf' -o -iname '*.ttf' \) 2>/dev/null | sort)
 if test (count $fonts) -eq 0
-    msg "    aucune police dans assets/fonts, etape ignoree"
+    msg "    aucune police dans les archives, etape ignoree"
 else
     set -l conflicts
     for f in $fonts
@@ -1495,10 +1564,13 @@ else
     set -l installed 0
     for f in $fonts
         set -l name (basename $f)
-        if test -e $fonts_dst/$name; and test $overwrite -eq 0
-            continue
+        if test -e $fonts_dst/$name
+            test $overwrite -eq 0; and continue
+            cmp -s $f $fonts_dst/$name; and continue
         end
-        cp -f $f $fonts_dst/$name; and set installed (math $installed + 1)
+        if cp $f $fonts_dst/.$name.tmp; and mv -f $fonts_dst/.$name.tmp $fonts_dst/$name
+            set installed (math $installed + 1)
+        end
     end
     msg "    $installed police(s) installee(s), "(math (count $fonts) - $installed)" ignoree(s)"
     if test $installed -gt 0
@@ -1522,40 +1594,44 @@ else
 end
 
 say "Icones"
-set -l themes (find $src/assets/icons_desktop -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort)
+set -l themes (find $unpacked/icons_desktop -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort)
 if test (count $themes) -eq 0
-    msg "    aucun theme dans assets/icons_desktop, etape ignoree"
+    msg "    aucun theme dans les archives, etape ignoree"
 else
     mkdir -p $icons_dst
     for t in $themes
         set -l name (basename $t)
+        if same_tree $t $icons_dst/$name
+            msg "    $name deja a jour"
+            continue
+        end
         if test -e $icons_dst/$name; or test -L $icons_dst/$name
             if set -q _flag_reinstall; or ask "    $icons_dst/$name existe deja. Le remplacer ?"
-                rm -rf $icons_dst/$name
             else
                 msg "    $name conserve"
                 continue
             end
         end
-        cp -a $t $icons_dst/$name; and msg "    $name installe"
+        replace_tree $t $icons_dst/$name; and msg "    $name installe"
         command -q gtk-update-icon-cache; and gtk-update-icon-cache -f -q $icons_dst/$name 2>/dev/null
     end
 end
 
 say "Curseur"
-set -l cursor_src $src/assets/MacOS-Tahoe-Cursor
+set -l cursor_src $unpacked/MacOS-Tahoe-Cursor
 test -d $cursor_src/MacOS-Tahoe-Cursor/cursors; and set cursor_src $cursor_src/MacOS-Tahoe-Cursor
 if not test -d $cursor_src
-    msg "    assets/MacOS-Tahoe-Cursor est absent, etape ignoree"
+    msg "    curseur absent des archives, etape ignoree"
 else
     test -d $cursor_src/cursors; or msg "    attention : $cursor_src ne contient pas de dossier cursors"
     set -l cursor_install 1
-    if test -e $icons_dst/MacOS-Tahoe-Cursor; or test -L $icons_dst/MacOS-Tahoe-Cursor
+    if same_tree $cursor_src $icons_dst/MacOS-Tahoe-Cursor
+        set cursor_install 0
+        msg "    MacOS-Tahoe-Cursor deja a jour"
+    else if test -e $icons_dst/MacOS-Tahoe-Cursor; or test -L $icons_dst/MacOS-Tahoe-Cursor
         if not test -d $icons_dst/MacOS-Tahoe-Cursor/cursors
             msg "    $icons_dst/MacOS-Tahoe-Cursor est incomplet (pas de dossier cursors), remplace"
-            rm -rf $icons_dst/MacOS-Tahoe-Cursor
         else if set -q _flag_reinstall; or ask "    $icons_dst/MacOS-Tahoe-Cursor existe deja. Le remplacer ?"
-            rm -rf $icons_dst/MacOS-Tahoe-Cursor
         else
             set cursor_install 0
             msg "    MacOS-Tahoe-Cursor conserve"
@@ -1563,7 +1639,7 @@ else
     end
     if test $cursor_install -eq 1
         mkdir -p $icons_dst
-        cp -a $cursor_src $icons_dst/MacOS-Tahoe-Cursor; and msg "    MacOS-Tahoe-Cursor installe"
+        replace_tree $cursor_src $icons_dst/MacOS-Tahoe-Cursor; and msg "    MacOS-Tahoe-Cursor installe"
     end
 end
 
@@ -1641,7 +1717,29 @@ say "Configuration Hyprland ($hypr_dst)"
 set -l hypr_src $src/assets/config/hypr
 set -l hypr_files (find $hypr_src -type f 2>/dev/null | sort)
 if set -q _flag_no_hypr
-    msg "    configuration Hyprland conservee (--no-hypr), etape ignoree"
+    msg "    configuration Hyprland conservee (--no-hypr)"
+    set -l user_cfg $hypr_dst/hyprland.lua
+    if test $dev_mode -eq 1
+    else if not test -f $user_cfg
+        set -a warnings "plugins : $user_cfg absent (configuration non Lua ?), ils ne seront pas charges automatiquement"
+    else
+        mkdir -p $hypr_dst/hyprlua
+        for name in plugins bars
+            set -l dst $hypr_dst/hyprlua/$name.lua
+            if not cmp -s $hypr_src/hyprlua/$name.lua $dst
+                backup $dst
+                cp -f $hypr_src/hyprlua/$name.lua $dst
+            end
+            if not grep -qE "^[^-]*require.*hyprlua[./]$name" $user_cfg
+                backup $user_cfg
+                printf '\nrequire("hyprlua/%s") -- lickintosh\n' $name >>$user_cfg
+                msg "    $user_cfg : chargement de hyprlua/$name.lua ajoute"
+            end
+        end
+        sed -i '/require("hyprlua\/extras") -- lickintosh/d' $user_cfg
+        cp -f $hypr_src/hyprlua/app-buttons.sh $hypr_dst/hyprlua/app-buttons.sh
+        cp -f $hypr_src/hyprlua/close-window.sh $hypr_dst/hyprlua/close-window.sh
+    end
 else if test (count $hypr_files) -eq 0
     msg "    assets/config/hypr est absent, etape ignoree"
 else
@@ -1655,13 +1753,20 @@ else
         cp -f $f $dst; and set hypr_copied (math $hypr_copied + 1)
     end
     msg "    $hypr_copied fichier(s) installe(s)"
+    if test $dev_mode -eq 1
+        for f in $hypr_dst/hyprlua/programs.lua
+            sed -i -e 's|sh ~/.config/quickshell/lickintosh/|LICKINTOSH_NAME=lickintosh-dev sh ~/.config/quickshell/lickintosh-dev/|' $f
+        end
+        printf '%s\n' '-- version de test : le plugin est charge par lickintosh-dev' >$hypr_dst/hyprlua/plugins.lua
+        msg "    chemins adaptes a la version de test"
+    end
 end
 
 say "Plugin Hyprland (scene du compositeur pour le verre)"
 set -g plugin_changed 0
-set -l plug_root ~/.local/share/lickintosh
-set -l plug_so $plug_root/plugins/lickintosh_blur.so
-set -l plug_qml ~/.local/lib/lickintosh/qml
+set -l plug_root ~/.local/share/$lk
+set -l plug_so $plug_root/plugins/lickintosh_capture.so
+set -l plug_qml ~/.local/lib/$lk/qml
 function plugin_missing
     for tool in cmake ninja pkg-config
         command -q $tool; or echo $tool
@@ -1683,14 +1788,26 @@ end
 if test "$family" = unknown
     set family (detect_family (os_field /etc/os-release ID) (os_field /etc/os-release ID_LIKE))
 end
+if test $dev_mode -eq 0
+    set -l old_pid (pidof Hyprland | string split ' ')[1]
+    if test -n "$old_pid"
+        for old in (cat /proc/$old_pid/maps 2>/dev/null | string match -r '/\S*lickintosh_blur\S*\.so' | sort -u)
+            hyprctl plugin unload $old >/dev/null 2>&1
+        end
+    end
+    command -q hyprpm; and hyprpm disable lickintosh_blur >/dev/null 2>&1
+    find $plug_root/plugins $plug_root/live -maxdepth 1 -name 'lickintosh_blur*.so' -delete 2>/dev/null
+    find ~/.local/lib ~/.local/share/lickintosh -type d -path '*Lickintosh/Blur' -prune -exec rm -rf '{}' + 2>/dev/null
+end
+
 set -l plug_missing (plugin_missing)
-if test (count $plug_missing) -gt 0; and test -f $repo/plugin/CMakeLists.txt; and contains -- $family arch debian fedora
+if test (count $plug_missing) -gt 0; and test -f $repo/plugin/capture/CMakeLists.txt; and contains -- $family arch debian fedora
     msg "    prerequis de compilation manquants : $plug_missing"
     refresh_index $family
     install_items $family plugin_build
     set plug_missing (plugin_missing)
 end
-if not test -f $repo/plugin/CMakeLists.txt; or not test -f $repo/plugin/qml/CMakeLists.txt
+if not test -f $repo/plugin/capture/CMakeLists.txt; or not test -f $repo/plugin/capture/qml/CMakeLists.txt
     msg "    $repo/plugin est absent, etape ignoree"
 else if test (count $plug_missing) -gt 0
     msg "    prerequis manquants : $plug_missing"
@@ -1701,22 +1818,14 @@ else if test (count $plug_missing) -gt 0
         set -a warnings "plugin du verre absent (prerequis manquants : $plug_missing)"
     end
 else
-    msg "    hyprpm compile et installe le plugin (en-tetes de ta version de Hyprland), puis le module QML Lickintosh.Blur est compile ici"
+    msg "    hyprpm compile et installe le plugin (en-tetes de ta version de Hyprland), puis le module QML Lickintosh.Capture est compile ici"
     msg "    a refaire apres une mise a jour de Hyprland : le plugin est lie a sa version"
     set -l plug_ok 0
     set -l hpm_ok 0
-    set -l hpm_url (git -C $repo_active remote get-url origin 2>/dev/null)
-    set -l hpm_branch (git -C $repo_active rev-parse --abbrev-ref HEAD 2>/dev/null)
-    set -l cfg_channel (jq -r '.updates.channel // empty' ~/.config/lickintosh/shell-config.json 2>/dev/null)
-    test -n "$cfg_channel"; and set hpm_branch $cfg_channel
-    set hpm_url (string replace -r '^git@github\.com:' 'https://github.com/' -- $hpm_url)
-    test -d $repo_active/.git; and set hpm_url (path resolve $repo_active)
-    if git -C $repo_active rev-parse --verify -q origin/$hpm_branch >/dev/null 2>&1
-        set hpm_branch origin/$hpm_branch
-    end
+    hpm_source
     rm -f $plug_root/hyprpm-managed
     set -l use_hpm 1
-    if set -q _flag_plugin_local
+    if set -q _flag_plugin_local; or test $dev_mode -eq 1
         set use_hpm 0
     else if not set -q _flag_plugin_hyprpm; and not set -q assume_yes
         ask_strict "    Compiler le plugin avec hyprpm (recompilation automatique apres une mise a jour de Hyprland) ? Non : compilation locale"; or set use_hpm 0
@@ -1744,7 +1853,7 @@ else
                 run_logged "hyprpm add" timeout 900 env PATH=$hpm_path GIT_TERMINAL_PROMPT=0 GIT_SSH_COMMAND="ssh -o BatchMode=yes -o StrictHostKeyChecking=accept-new" sh -c 'yes | hyprpm -v add "$0" "$1"' $hpm_url $hpm_branch
                 set hpm_add $status
             end
-            if test $hpm_up -eq 0; and test $hpm_add -eq 0; and hpm enable lickintosh_blur >/dev/null 2>&1; and hpm list 2>/dev/null | string match -q '*lickintosh_blur*'
+            if test $hpm_up -eq 0; and test $hpm_add -eq 0; and hpm enable lickintosh_capture >/dev/null 2>&1; and hpm list 2>/dev/null | string match -q '*lickintosh_capture*'
                 set hpm_ok 1
             end
         end
@@ -1760,7 +1869,9 @@ else
         set -a warnings "plugin du verre : hyprpm en echec (voir ~/.local/state/lickintosh/hyprpm-update.log)"
     else
         test $use_hpm -eq 1; and msg "    hyprpm indisponible ou en echec : compilation locale du plugin"
-        run_logged "plugin (cmake)" env LICKINTOSH_REPO=$repo_active sh $src/tools/lickintosh-plugin rebuild --no-restart
+        set -l load_opt
+        test $dev_mode -eq 1; and set load_opt --no-load
+        run_logged "plugin (cmake)" env LICKINTOSH_REPO=$repo_active sh $src/tools/lickintosh-plugin rebuild --no-restart $load_opt
         test $status -eq 0; and set plug_ok 1
     end
     if test $plug_ok -eq 1
@@ -1769,6 +1880,48 @@ else
     else
         msg "    echec de la compilation : le verre utilisera la capture classique"
         set -a warnings "plugin du verre : compilation echouee (relance setup.fish apres avoir installe les dependances de developpement de Hyprland)"
+    end
+end
+
+if test -e ~/.local/bin/lickintosh-finder
+    rm -f ~/.local/bin/lickintosh-finder ~/.local/share/applications/lickintosh-finder.desktop
+    rm -rf ~/.cache/lickintosh/finder
+    test -f ~/.config/lickintosh/dock/dock-state.json; and sed -i 's/"lickintosh-finder"/"dolphin"/g' ~/.config/lickintosh/dock/dock-state.json
+end
+
+say "Barres de titre"
+if test $dev_mode -eq 1
+    msg "    version de test : barres de la version stable inchangees"
+else
+    if contains -- $family arch debian fedora
+        install_items $family hyprpm_build
+    end
+    if not command -q hyprpm
+        set -a warnings "barres de titre : hyprpm introuvable"
+    else
+        hpm_prepare
+        run_logged "hyprpm update" timeout 1800 env PATH=$hpm_path sh -c 'yes | hyprpm -v update'
+        if not hpm list 2>/dev/null | string match -q '*lickintosh_bars*'
+            hpm_source
+            if not git -C $repo_active cat-file -e $hpm_branch:plugin/bars 2>/dev/null
+                set hpm_branch (git -C $repo_active rev-parse --abbrev-ref HEAD 2>/dev/null)
+            end
+            if git -C $repo_active cat-file -e $hpm_branch:plugin/bars 2>/dev/null
+                yes | hpm remove lickintosh >/dev/null 2>&1
+                run_logged "hyprpm add" timeout 900 env PATH=$hpm_path GIT_TERMINAL_PROMPT=0 GIT_SSH_COMMAND="ssh -o BatchMode=yes -o StrictHostKeyChecking=accept-new" sh -c 'yes | hyprpm -v add "$0" "$1"' $hpm_url $hpm_branch
+                hpm enable lickintosh_capture >/dev/null 2>&1
+            else
+                set -a warnings "barres de titre : plugin/bars absent de la branche $hpm_branch"
+            end
+        end
+        hpm disable hyprbars >/dev/null 2>&1
+        if hpm enable lickintosh_bars >/dev/null 2>&1
+            hyprctl plugin unload /var/cache/hyprpm/(id -un)/lickintosh/lickintosh_bars.so >/dev/null 2>&1
+            hpm reload -n >/dev/null 2>&1
+            msg "    barres de titre actives"
+        else
+            set -a warnings "barres de titre : installation echouee (hyprpm)"
+        end
     end
 end
 
@@ -1785,6 +1938,25 @@ else
     else
         msg "    echec de la compilation du presse-papiers natif (wl-copy reste utilise)"
     end
+end
+
+say "Icones teintees (couleur d'accentuation)"
+set -l tint_dir ~/.local/share/$lk/tinted
+set -l tint_commit 40524cf0f8cbf23700f687ac85108127850f5a8d
+if test -f $tint_dir/SOURCE
+    msg "    icones teintees deja installees"
+else if not command -q git; or not command -q python3
+    msg "    git ou python3 manquant, icones teintees non installees"
+else if ask "    Telecharger les icones teintees (environ 200 Mo) ?"
+    set -l tint_clone ~/.cache/$lk/tinted-src
+    rm -rf $tint_clone
+    mkdir -p $tint_clone
+    if run_logged "icones teintees (telechargement)" sh -c 'cd "$1" && git init -q && git remote add origin https://github.com/lestercorderomurillo/macos-tahoe-liquid-kde && git sparse-checkout set src/offline/icons/prebuilt && git fetch -q --depth 1 --filter=blob:none origin "$2" && git checkout -q FETCH_HEAD && LICKINTOSH_DATA="$3" python3 "$4" install "$1"' sh $tint_clone $tint_commit ~/.local/share/$lk $src/tools/tinted-icons.py
+        msg "    icones teintees installees : active-les dans Reglages, Apparence"
+    else
+        msg "    echec du telechargement des icones teintees, relance setup.fish plus tard"
+    end
+    rm -rf $tint_clone
 end
 
 say "Applications GTK (dconf)"
@@ -1846,7 +2018,7 @@ else
 end
 
 say "Icones : dossier XDG (KDE)"
-for xdg_name in (basename -a (find $src/assets/icons_desktop -mindepth 1 -maxdepth 1 -type d 2>/dev/null) MacOS-Tahoe-Cursor)
+for xdg_name in (basename -a (find $unpacked/icons_desktop -mindepth 1 -maxdepth 1 -type d 2>/dev/null) MacOS-Tahoe-Cursor)
     link_xdg_icon $xdg_name
 end
 
@@ -1926,7 +2098,9 @@ if test (count $warnings) -gt 0
 end
 
 say "Rechargement de Hyprland"
-if set -q _flag_no_hypr
+if test $dev_mode -eq 1
+    msg "    version de test : la bascule se fait au lancement (lickintosh-dev start)"
+else if set -q _flag_no_hypr
     msg "    ignore (--no-hypr)"
 else if test -z "$HYPRLAND_INSTANCE_SIGNATURE"; or not command -q hyprctl
     msg "    pas dans une session Hyprland, ignore"

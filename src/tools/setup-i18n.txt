@@ -8,7 +8,7 @@ F||hyprpm update : termine en||hyprpm update: finished in||hyprpm update: termin
 F||hyprpm : preparation du dossier d'etat||hyprpm: preparing the state folder||hyprpm: preparando la carpeta de estado||END
 F||hyprpm : creation du dossier d'etat||hyprpm: creating the state folder||hyprpm: creando la carpeta de estado||END
 F||journal complet :||full log:||registro completo:||END
-F||hyprpm compile et installe le plugin (en-tetes de ta version de Hyprland), puis le module QML Lickintosh.Blur est compile ici||hyprpm builds and installs the plugin (headers of your Hyprland version), then the Lickintosh.Blur QML module is built here||hyprpm compila e instala el plugin (cabeceras de tu version de Hyprland), luego el modulo QML Lickintosh.Blur se compila aqui||END
+F||hyprpm compile et installe le plugin (en-tetes de ta version de Hyprland), puis le module QML Lickintosh.Capture est compile ici||hyprpm builds and installs the plugin (headers of your Hyprland version), then the Lickintosh.Capture QML module is built here||hyprpm compila e instala el plugin (cabeceras de tu version de Hyprland), luego el modulo QML Lickintosh.Capture se compila aqui||END
 F||hyprpm indisponible ou en echec : compilation locale du plugin||hyprpm unavailable or failed: building the plugin locally||hyprpm no disponible o fallido: compilacion local del plugin||END
 F||module QML (cmake) : demarrage||QML module (cmake): started||modulo QML (cmake): iniciado||END
 F||plugin (cmake) : demarrage||plugin (cmake): started||plugin (cmake): iniciado||END
@@ -31,7 +31,7 @@ F||un plugin deja installe est conserve :||an already installed plugin is kept:|
 F||plugin du verre absent (prerequis manquants :||glass plugin missing (missing prerequisites:||plugin del vidrio ausente (faltan requisitos:||END
 F||plugin du verre : compilation echouee (relance setup.fish apres avoir installe les dependances de developpement de Hyprland)||glass plugin: build failed (run setup.fish again after installing the Hyprland development dependencies)||plugin del vidrio: compilacion fallida (vuelve a ejecutar setup.fish tras instalar las dependencias de desarrollo de Hyprland)||END
 F||compile le plugin (||building the plugin (||compilando el plugin (||END
-F||) avec les en-tetes de ta version de Hyprland, puis le module QML Lickintosh.Blur||) with the headers of your Hyprland version, then the Lickintosh.Blur QML module||) con las cabeceras de tu version de Hyprland, luego el modulo QML Lickintosh.Blur||END
+F||) avec les en-tetes de ta version de Hyprland, puis le module QML Lickintosh.Capture||) with the headers of your Hyprland version, then the Lickintosh.Capture QML module||) con las cabeceras de tu version de Hyprland, luego el modulo QML Lickintosh.Capture||END
 F||hyprpm : enregistrement du plugin sur la branche||hyprpm: registering the plugin on branch||hyprpm: registrando el plugin en la rama||END
 F||(recompilation automatique apres une mise a jour de Hyprland)||(automatic rebuild after a Hyprland update)||(recompilacion automatica tras una actualizacion de Hyprland)||END
 E||Plugin Hyprland (scene du compositeur pour le verre)||Hyprland plugin (compositor scene for the glass)||Plugin de Hyprland (escena del compositor para el vidrio)||END
@@ -269,6 +269,11 @@ F|| retire|| removed|| eliminado||END
 F|| actif|| active|| activo||END
 F|| au lieu de || instead of || en lugar de ||END
 F||relance setup.fish||run setup.fish again||vuelve a ejecutar setup.fish||END
+E||Barres de titre||Title bars||Barras de título||END
+F||barres de titre actives||title bars enabled||barras de título activas||END
+F||version de test : barres de la version stable inchangees||test version: stable title bars unchanged||versión de prueba: barras estables sin cambios||END
+F||barres de titre : hyprpm introuvable||title bars: hyprpm not found||barras de título: no se encuentra hyprpm||END
+F||barres de titre : installation echouee||title bars: installation failed||barras de título: instalación fallida||END
 E||Quickshell lance et stable (8 s sans erreur ni plantage)||Quickshell started and stable (8 s without errors or crashes)||Quickshell iniciado y estable (8 s sin errores ni fallos)||END
 E||Quickshell n'a pas demarre : la configuration ne se charge pas ou le shell plante||Quickshell did not start: the configuration fails to load or the shell crashes||Quickshell no se inicio: la configuracion no carga o el shell falla||END
 E||Quickshell tourne mais le dernier lancement a echoue ou plante en boucle : voir les erreurs ci-dessous||Quickshell is running but the last launch failed or keeps crashing: see the errors below||Quickshell esta en ejecucion pero el ultimo inicio fallo o se cierra en bucle: mira los errores de abajo||END
@@ -291,3 +296,15 @@ F||Module presse-papiers natif (Lickintosh.Clipboard)||Native clipboard module (
 F||module presse-papiers absent, etape ignoree||clipboard module missing, step skipped||modulo portapapeles ausente, paso omitido||END
 F||prerequis manquants pour le presse-papiers natif, etape ignoree||missing prerequisites for native clipboard, step skipped||faltan prerequisitos para el portapapeles nativo, paso omitido||END
 F||echec de la compilation du presse-papiers natif (wl-copy reste utilise)||native clipboard build failed (wl-copy stays in use)||fallo en la compilacion del portapapeles nativo (se sigue usando wl-copy)||END
+E||Icones teintees (couleur d'accentuation)||Tinted icons (accent color)||Iconos tintados (color de enfasis)||END
+E||icones teintees deja installees||tinted icons already installed||iconos tintados ya instalados||END
+E||git ou python3 manquant, icones teintees non installees||git or python3 missing, tinted icons not installed||falta git o python3, iconos tintados no instalados||END
+E||Telecharger les icones teintees (environ 200 Mo) ?||Download the tinted icons (about 200 MB)?||Descargar los iconos tintados (unos 200 MB)?||END
+E||icones teintees installees : active-les dans Reglages, Apparence||tinted icons installed: enable them in Settings, Appearance||iconos tintados instalados: activalos en Ajustes, Apariencia||END
+E||echec du telechargement des icones teintees, relance setup.fish plus tard||tinted icons download failed, run setup.fish again later||fallo la descarga de los iconos tintados, vuelve a ejecutar setup.fish mas tarde||END
+F||icones teintees (telechargement)||tinted icons (download)||iconos tintados (descarga)||END
+E||Decompression des polices, icones et curseurs||Unpacking fonts, icons and cursors||Descomprimiendo fuentes, iconos y cursores||END
+E||echec de la decompression des archives de assets/archives||could not unpack the archives in assets/archives||fallo al descomprimir los archivos de assets/archives||END
+E||aucune police dans les archives, etape ignoree||no font in the archives, step skipped||ninguna fuente en los archivos, paso omitido||END
+E||aucun theme dans les archives, etape ignoree||no theme in the archives, step skipped||ningun tema en los archivos, paso omitido||END
+E||curseur absent des archives, etape ignoree||cursor missing from the archives, step skipped||cursor ausente de los archivos, paso omitido||END

@@ -475,6 +475,8 @@ ShellRoot {
         }
     }
 
+    readonly property bool closeEffects: WindowFx.closeHooked
+
     Component.onCompleted: {
         void ResourcesState.cpuPercent
         appRoot.decideStartup()

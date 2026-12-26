@@ -11,6 +11,7 @@ Singleton {
     readonly property string configPos: ShellConfig.options.topbar.position || "top"
     property string barPos: "top"
     property bool barHidden: false
+    property real verticalNotchCenter: 0
     property bool _settled: false
     readonly property bool isTopBar: root.barPos === "top"
     readonly property bool isBottomBar: root.barPos === "bottom"
