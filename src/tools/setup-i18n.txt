@@ -298,13 +298,14 @@ F||prerequis manquants pour le presse-papiers natif, etape ignoree||missing prer
 F||echec de la compilation du presse-papiers natif (wl-copy reste utilise)||native clipboard build failed (wl-copy stays in use)||fallo en la compilacion del portapapeles nativo (se sigue usando wl-copy)||END
 E||Icones teintees (couleur d'accentuation)||Tinted icons (accent color)||Iconos tintados (color de enfasis)||END
 E||icones teintees deja installees||tinted icons already installed||iconos tintados ya instalados||END
-E||git ou python3 manquant, icones teintees non installees||git or python3 missing, tinted icons not installed||falta git o python3, iconos tintados no instalados||END
-E||Telecharger les icones teintees (environ 200 Mo) ?||Download the tinted icons (about 200 MB)?||Descargar los iconos tintados (unos 200 MB)?||END
 E||icones teintees installees : active-les dans Reglages, Apparence||tinted icons installed: enable them in Settings, Appearance||iconos tintados instalados: activalos en Ajustes, Apariencia||END
-E||echec du telechargement des icones teintees, relance setup.fish plus tard||tinted icons download failed, run setup.fish again later||fallo la descarga de los iconos tintados, vuelve a ejecutar setup.fish mas tarde||END
-F||icones teintees (telechargement)||tinted icons (download)||iconos tintados (descarga)||END
 E||Decompression des polices, icones et curseurs||Unpacking fonts, icons and cursors||Descomprimiendo fuentes, iconos y cursores||END
 E||echec de la decompression des archives de assets/archives||could not unpack the archives in assets/archives||fallo al descomprimir los archivos de assets/archives||END
 E||aucune police dans les archives, etape ignoree||no font in the archives, step skipped||ninguna fuente en los archivos, paso omitido||END
 E||aucun theme dans les archives, etape ignoree||no theme in the archives, step skipped||ningun tema en los archivos, paso omitido||END
 E||curseur absent des archives, etape ignoree||cursor missing from the archives, step skipped||cursor ausente de los archivos, paso omitido||END
+E||icones teintees absentes des archives, etape ignoree||tinted icons missing from the archives, step skipped||iconos tintados ausentes de los archivos, paso omitido||END
+E||Fastfetch Lickintosh||Lickintosh fastfetch||Fastfetch de Lickintosh||END
+E||fastfetch configure||fastfetch configured||fastfetch configurado||END
+E||Remplacer ta configuration fastfetch ? (sauvegarde faite avant)||Replace your fastfetch configuration? (a backup is made first)||Reemplazar tu configuracion de fastfetch? (antes se guarda una copia)||END
+E||configuration fastfetch conservee||fastfetch configuration kept||configuracion de fastfetch conservada||END
