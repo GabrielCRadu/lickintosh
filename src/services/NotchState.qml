@@ -11,6 +11,7 @@ Singleton {
 
     reloadableId: "notchState"
 
+    property bool verticalPanel: false
     property real topbarZoneWidth: 220
 
     property string visualState: "idle"
