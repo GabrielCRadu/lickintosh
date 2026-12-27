@@ -23,6 +23,7 @@ Ce dossier fait partie du dépôt Lickintosh mais n'en dépend pas.
 |---|---|
 | `docs/ARCHITECTURE.md` | fonctionnement interne : points de capture, buffers, synchronisation, cycle de vie |
 | `docs/PROTOCOLE.md` | le contrat du protocole (événements, niveaux, formats, sécurité) |
+| `docs/WINDOW-FX.md` | animations de fenêtres : protocole, shaders, exemple complet |
 | `docs/CLIENT.md` | écrire un client : les règles à respecter |
 | `docs/exemple.md` | un programme C qui demande la scène au plugin |
 | `docs/exemple-quickshell.md` | un rectangle de verre dans Quickshell (QML) |

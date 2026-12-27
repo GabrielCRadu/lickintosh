@@ -780,7 +780,7 @@ Scope {
                 visible: false
                 width: 1
                 height: 1
-                source: root.nextRandom !== "" ? "file://" + root.nextRandom : ""
+                source: root.nextRandom !== "" && !root.isVideoPath(root.nextRandom) ? "file://" + root.nextRandom : ""
                 asynchronous: true
                 cache: true
                 sourceSize: Qt.size(bgWin.width * (bgWin.screen?.devicePixelRatio ?? 1),

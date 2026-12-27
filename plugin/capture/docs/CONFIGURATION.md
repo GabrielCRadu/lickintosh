@@ -65,3 +65,15 @@ hl.config({ debug = { disable_logs = false } })
 |---|---|---|
 | `hl.plugin.lickintosh_capture.scale(n)` | buffers à 1/n de la taille de la sortie (1 à 8) | 1 |
 | `hl.plugin.lickintosh_capture.max_fps(n)` | au plus n captures par seconde par écran et niveau, 0 : chaque image | 0 |
+
+## Consommation
+
+Tant que rien ne bouge à l'écran, aucune image n'est capturée. Quand un client tient une scène et que l'écran change, chaque image capturée redessine tout l'écran : c'est le coût principal, avec les shaders du client. Pour le réduire sur un petit GPU :
+
+```fish
+echo max_fps=30 >~/.config/lickintosh/capture.conf
+hyprctl reload
+```
+
+Ce fichier est lu par la configuration Lickintosh ; ailleurs, appeler `hl.plugin.lickintosh_capture.max_fps(30)`. Les clés reconnues sont `max_fps` et `scale`.
+
