@@ -888,7 +888,7 @@ impl Finder {
         self.entries
             .iter()
             .enumerate()
-            .filter(|(_, e)| q.is_empty() || e.name.to_lowercase().contains(&q))
+            .filter(|(_, e)| q.is_empty() || !self.searched.is_empty() || e.name.to_lowercase().contains(&q))
             .map(|(i, _)| i)
             .collect()
     }

@@ -1,3 +1,5 @@
+use crate::query::Query;
+use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -37,28 +39,36 @@ pub fn largest(root: &Path, count: usize, cancelled: &AtomicBool) -> Vec<PathBuf
     files.into_iter().map(|(_, p)| p).collect()
 }
 
-fn rank(name: &str, query: &str) -> Option<u8> {
-    if name == query {
-        Some(0)
-    } else if name.starts_with(query) {
-        Some(1)
-    } else if name.contains(query) {
-        Some(2)
-    } else {
-        None
-    }
-}
-
-pub fn by_name(root: &Path, query: &str, limit: usize, cancelled: &AtomicBool) -> Vec<PathBuf> {
-    let query = query.to_lowercase();
+pub fn by_name(root: &Path, text: &str, limit: usize, cancelled: &AtomicBool) -> Vec<PathBuf> {
+    let query = Query::parse(text);
+    let root = query.scope_path.as_ref().map(PathBuf::from).unwrap_or_else(|| root.to_path_buf());
     let mut found: Vec<(u8, usize, PathBuf)> = Vec::new();
-    walk(root, cancelled, |entry, _| {
-        let name = entry.file_name().to_string_lossy().to_lowercase();
-        if let Some(r) = rank(&name, &query) {
-            let path = entry.path();
-            found.push((r, path.components().count(), path));
+    let mut stack = vec![root];
+    while let Some(dir) = stack.pop() {
+        if cancelled.load(Ordering::Relaxed) {
+            break;
         }
-    });
+        let Ok(entries) = std::fs::read_dir(&dir) else { continue };
+        for entry in entries.flatten() {
+            if query.skips(&entry.file_name().to_string_lossy()) {
+                continue;
+            }
+            let Ok(kind) = entry.file_type() else { continue };
+            let path = entry.path();
+            let (size, mtime) = if query.needs_metadata() {
+                let Ok(meta) = entry.metadata() else { continue };
+                (meta.len(), meta.mtime())
+            } else {
+                (0, 0)
+            };
+            if let Some(rank) = query.matches(&path, kind.is_dir(), size, mtime) {
+                found.push((rank, path.components().count(), path.clone()));
+            }
+            if kind.is_dir() {
+                stack.push(path);
+            }
+        }
+    }
     found.sort();
     found.truncate(limit);
     found.into_iter().map(|(_, _, p)| p).collect()
