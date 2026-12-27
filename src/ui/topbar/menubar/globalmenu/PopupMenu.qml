@@ -100,6 +100,9 @@ Scope {
                 WlrLayershell.layer: WlrLayer.Overlay
                 WlrLayershell.namespace: "quickshell:globalmenu"
                 WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+                mask: root.isSub ? subMask : null
+
+                Region { id: subMask; item: menuContainer }
 
                 MouseArea {
                     anchors.fill: parent

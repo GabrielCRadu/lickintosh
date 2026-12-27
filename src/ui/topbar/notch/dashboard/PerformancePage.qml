@@ -11,11 +11,15 @@ Item {
         return Math.round(bps) + " o/s"
     }
 
+    readonly property bool vertical: NotchState.verticalPanel
+
     component Divider: Rectangle {
-        Layout.preferredWidth: 1
-        Layout.fillHeight: true
-        Layout.topMargin: 4
-        Layout.bottomMargin: 4
+        Layout.preferredWidth: root.vertical ? -1 : 1
+        Layout.preferredHeight: root.vertical ? 1 : -1
+        Layout.fillWidth: root.vertical
+        Layout.fillHeight: !root.vertical
+        Layout.topMargin: root.vertical ? 0 : 4
+        Layout.bottomMargin: root.vertical ? 0 : 4
         color: "#262626"
     }
 
@@ -32,6 +36,7 @@ Item {
     component Section: Item {
         Layout.fillWidth: true
         Layout.preferredWidth: 1
+        Layout.preferredHeight: root.vertical ? 96 : -1
         Layout.fillHeight: true
     }
 
@@ -78,116 +83,129 @@ Item {
         }
     }
 
-    RowLayout {
+    Flickable {
         anchors.fill: parent
         anchors.margins: 8
-        spacing: 12
+        clip: true
+        contentWidth: width
+        contentHeight: root.vertical ? Math.max(height, grid.implicitHeight) : height
+        boundsBehavior: Flickable.StopAtBounds
+        interactive: contentHeight > height
 
-        Metric {
-            title: I18n.tr("CPU")
-            history: ResourcesState.cpuHistory
-            accent: Theme.accent
-            percent: ResourcesState.cpuPercent
-            detail: ResourcesState.cpuTempAvailable ? Math.round(ResourcesState.cpuTempC) + "°C" : (ResourcesState.cpuName || "Processeur")
-        }
+        GridLayout {
+            id: grid
+            width: parent.width
+            height: parent.height
+            columns: root.vertical ? 1 : 11
+            columnSpacing: 12
+            rowSpacing: 6
 
-        Divider {}
+            Metric {
+                title: I18n.tr("CPU")
+                history: ResourcesState.cpuHistory
+                accent: Theme.accent
+                percent: ResourcesState.cpuPercent
+                detail: ResourcesState.cpuTempAvailable ? Math.round(ResourcesState.cpuTempC) + "°C" : (ResourcesState.cpuName || "Processeur")
+            }
 
-        Metric {
-            title: I18n.tr("Mémoire")
-            history: ResourcesState.memoryHistory
-            accent: "#EC4899"
-            percent: ResourcesState.memoryPercent
-            detail: ResourcesState.memoryUsedGb.toFixed(1) + " / " + ResourcesState.memoryTotalGb.toFixed(1) + " Gio"
-        }
+            Divider {}
 
-        Divider {}
+            Metric {
+                title: I18n.tr("Mémoire")
+                history: ResourcesState.memoryHistory
+                accent: "#EC4899"
+                percent: ResourcesState.memoryPercent
+                detail: ResourcesState.memoryUsedGb.toFixed(1) + " / " + ResourcesState.memoryTotalGb.toFixed(1) + " Gio"
+            }
 
-        Metric {
-            title: I18n.tr("Stockage")
-            history: ResourcesState.storageHistory
-            accent: "#4ADE80"
-            percent: ResourcesState.storagePercent
-            detail: ResourcesState.storageUsedGb.toFixed(0) + " / " + ResourcesState.storageTotalGb.toFixed(0) + " Gio"
-        }
+            Divider {}
 
-        Divider {}
+            Metric {
+                title: I18n.tr("Stockage")
+                history: ResourcesState.storageHistory
+                accent: "#4ADE80"
+                percent: ResourcesState.storagePercent
+                detail: ResourcesState.storageUsedGb.toFixed(0) + " / " + ResourcesState.storageTotalGb.toFixed(0) + " Gio"
+            }
 
-        Section {
-            ColumnLayout {
-                anchors.centerIn: parent
-                spacing: 6
+            Divider {}
 
-                Caption { text: I18n.tr("Réseau") }
+            Section {
+                ColumnLayout {
+                    anchors.centerIn: parent
+                    spacing: 6
 
-                Text {
-                    Layout.alignment: Qt.AlignHCenter
-                    text: "↓  " + root.fmtSpeed(ResourcesState.netDownBps)
-                    color: "#4ADE80"
-                    font.pixelSize: 14
-                    font.bold: true
-                    font.family: "SF Pro Text"
-                }
-                Text {
-                    Layout.alignment: Qt.AlignHCenter
-                    text: "↑  " + root.fmtSpeed(ResourcesState.netUpBps)
-                    color: "#FBBF24"
-                    font.pixelSize: 14
-                    font.bold: true
-                    font.family: "SF Pro Text"
-                }
-                Caption {
-                    color: "#6A6A6A"
-                    text: I18n.tr("Session ↓%1 ↑%2 Go").replace("%1", ResourcesState.netTotalDownGb.toFixed(2)).replace("%2", ResourcesState.netTotalUpGb.toFixed(2))
+                    Caption { text: I18n.tr("Réseau") }
+
+                    Text {
+                        Layout.alignment: Qt.AlignHCenter
+                        text: "↓  " + root.fmtSpeed(ResourcesState.netDownBps)
+                        color: "#4ADE80"
+                        font.pixelSize: 14
+                        font.bold: true
+                        font.family: "SF Pro Text"
+                    }
+                    Text {
+                        Layout.alignment: Qt.AlignHCenter
+                        text: "↑  " + root.fmtSpeed(ResourcesState.netUpBps)
+                        color: "#FBBF24"
+                        font.pixelSize: 14
+                        font.bold: true
+                        font.family: "SF Pro Text"
+                    }
+                    Caption {
+                        color: "#6A6A6A"
+                        text: I18n.tr("Session ↓%1 ↑%2 Go").replace("%1", ResourcesState.netTotalDownGb.toFixed(2)).replace("%2", ResourcesState.netTotalUpGb.toFixed(2))
+                    }
                 }
             }
-        }
 
-        Divider {}
+            Divider {}
 
-        Metric {
-            title: I18n.tr("Batterie")
-            history: ResourcesState.batteryHistory
-            accent: NotchState.batteryPercent > 20 ? "#4ADE80" : "#FF6B6B"
-            percent: NotchState.batteryPercent
-            detail: NotchState.batteryCharging ? I18n.tr("En charge") : I18n.tr("Sur batterie")
-        }
+            Metric {
+                title: I18n.tr("Batterie")
+                history: ResourcesState.batteryHistory
+                accent: NotchState.batteryPercent > 20 ? "#4ADE80" : "#FF6B6B"
+                percent: NotchState.batteryPercent
+                detail: NotchState.batteryCharging ? I18n.tr("En charge") : I18n.tr("Sur batterie")
+            }
 
-        Divider {}
+            Divider {}
 
-        Section {
-            Component.onCompleted: ResourcesState.topMemoryWatchers++
-            Component.onDestruction: ResourcesState.topMemoryWatchers--
+            Section {
+                Component.onCompleted: ResourcesState.topMemoryWatchers++
+                Component.onDestruction: ResourcesState.topMemoryWatchers--
 
-            ColumnLayout {
-                anchors.centerIn: parent
-                width: parent.width - 8
-                spacing: 4
+                ColumnLayout {
+                    anchors.centerIn: parent
+                    width: parent.width - 8
+                    spacing: 4
 
-                Caption { text: I18n.tr("Processus (mémoire)") }
+                    Caption { text: I18n.tr("Processus (mémoire)") }
 
-                Repeater {
-                    model: ResourcesState.topMemory.slice(0, 4)
+                    Repeater {
+                        model: ResourcesState.topMemory.slice(0, 4)
 
-                    delegate: RowLayout {
-                        id: proc
-                        required property var modelData
-                        Layout.fillWidth: true
-                        spacing: 6
-
-                        Text {
+                        delegate: RowLayout {
+                            id: proc
+                            required property var modelData
                             Layout.fillWidth: true
-                            text: proc.modelData.name
-                            color: "#E6E6E6"
-                            font.pixelSize: 11
-                            font.family: "SF Pro Text"
-                            elide: Text.ElideRight
-                        }
-                        Text {
-                            text: proc.modelData.mb >= 1024 ? (proc.modelData.mb / 1024).toFixed(1) + " Gio" : Math.round(proc.modelData.mb) + " Mio"
-                            color: "#8A8A8A"
-                            font.pixelSize: 11
-                            font.family: "SF Mono"
+                            spacing: 6
+
+                            Text {
+                                Layout.fillWidth: true
+                                text: proc.modelData.name
+                                color: "#E6E6E6"
+                                font.pixelSize: 11
+                                font.family: "SF Pro Text"
+                                elide: Text.ElideRight
+                            }
+                            Text {
+                                text: proc.modelData.mb >= 1024 ? (proc.modelData.mb / 1024).toFixed(1) + " Gio" : Math.round(proc.modelData.mb) + " Mio"
+                                color: "#8A8A8A"
+                                font.pixelSize: 11
+                                font.family: "SF Mono"
+                            }
                         }
                     }
                 }

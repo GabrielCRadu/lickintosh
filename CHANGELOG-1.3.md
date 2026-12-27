@@ -41,6 +41,7 @@
 - Démarrage du shell : écran de verrouillage, tray, locale non UTF-8, redémarrage depuis l'installateur.
 - Icônes des AppImage et des applications à chemin absolu, icônes des notifications.
 - Notch, IA et Dock mal placés avec une barre latérale ; micro qui débordait.
+- Menus : impossible de revenir au menu principal après l'ouverture d'un sous-menu.
 - Plugin sur pilotes NVIDIA (buffers), buffers non libérés par le module QML.
 
 ## Limites connues

@@ -1,15 +1,19 @@
 import QtQuick
 import QtQuick.Layouts
 import qs.components
+import qs.services
 import qs.ui.topbar.notch.dashboard
 
 ColumnLayout {
     id: root
     spacing: 8
 
-    RowLayout {
+    GridLayout {
         Layout.fillWidth: true
-        spacing: 8
+        Layout.fillHeight: false
+        columns: NotchState.verticalPanel ? 1 : 2
+        columnSpacing: 8
+        rowSpacing: 6
 
         NotchTabBar {
             id: tabBar
@@ -17,7 +21,7 @@ ColumnLayout {
         }
 
         AmbientBadges {
-            Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
+            Layout.alignment: (NotchState.verticalPanel ? Qt.AlignHCenter : Qt.AlignRight) | Qt.AlignVCenter
         }
     }
 
