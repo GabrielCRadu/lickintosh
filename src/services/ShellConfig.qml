@@ -237,7 +237,7 @@ Singleton {
                 property bool compositorScene: true
                 property int captureScale: 1
                 property int captureMaxFps: 0
-                property bool denseBlur: false
+                property bool antiStreakBlur: false
                 property string waterStyle: ""
                 property real windowOpacity: 1.0
                 property var windowOpacityByClass: ({ "kitty": 0.3 })

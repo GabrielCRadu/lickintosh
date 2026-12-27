@@ -83,8 +83,9 @@ Item {
                     : root.topOffset
             return Math.max(root.edgeMinPad, Math.min(raw, Math.max(root.edgeMinPad, root.height - height - root.edgeMinPad)))
         }
-        width:  (root.sideEdge && root.notchIdleShape) ? 26 : root.notchTargetWidth
-        height: (root.sideEdge && root.notchIdleShape) ? root.notchTargetWidth : root.notchTargetHeight
+        readonly property bool upright: root.sideEdge && !root.notchExpanded
+        width:  upright ? root.notchTargetHeight : root.notchTargetWidth
+        height: upright ? Math.min(root.notchTargetWidth, root.height - 2 * root.edgeMinPad) : root.notchTargetHeight
         radius: root.notchTargetRadius
         color:  "#0A0A0A"
         clip:   true
@@ -94,9 +95,11 @@ Item {
         Behavior on radius { NumberAnimation { duration: ShellMotion.spatial(); easing.type: Easing.BezierSpline; easing.bezierCurve: ShellMotion.spatialCurve } }
 
         FadeLoader {
-            anchors.fill: parent
-            anchors.margins: 4
-            shouldBeActive: !root.notchExpanded && !(root.sideEdge && root.notchIdleShape)
+            anchors.centerIn: parent
+            width: (root.sideEdge ? parent.height : parent.width) - 8
+            height: (root.sideEdge ? parent.width : parent.height) - 8
+            rotation: root.edge === "left" ? -90 : root.edge === "right" ? 90 : 0
+            shouldBeActive: !root.notchExpanded
             fadeDuration: ShellMotion.effects()
             fadeCurve: ShellMotion.effectsCurve
             enterDelay: ShellMotion.spatial(0.4)

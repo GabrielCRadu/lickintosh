@@ -189,7 +189,7 @@ Item {
 
     // The 13-tap blur spaces its taps by u_radius: above 1 the gaps copy sharp details (text, window
     // edges) into streaks. Keep the taps dense and get the strength from downscaling instead.
-    readonly property bool denseBlur: ShellConfig.options.glass.denseBlur
+    readonly property bool denseBlur: ShellConfig.options.glass.antiStreakBlur
     readonly property real blurScale: root.denseBlur ? root.blurDownscale / Math.max(1, root.blurRadius) : root.blurDownscale
     readonly property size blurSize: Qt.size(Math.max(1, Math.round(root.screenSize.width * root.aa * root.blurScale)),
                                              Math.max(1, Math.round(root.screenSize.height * root.aa * root.blurScale)))

@@ -303,9 +303,9 @@ ContentPage {
         ConfigSwitch {
             text: I18n.tr("Flou sans traînées")
             description: I18n.tr("Évite les traînées sur les détails nets, avec un flou moins précis.")
-            checked: ShellConfig.options.glass.denseBlur
+            checked: ShellConfig.options.glass.antiStreakBlur
             onToggled: function(v) {
-                ShellConfig.options.glass.denseBlur = v
+                ShellConfig.options.glass.antiStreakBlur = v
             }
         }
     }
