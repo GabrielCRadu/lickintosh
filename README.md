@@ -279,4 +279,3 @@ lickintosh is free software, released under the [GNU General Public License v3.0
 
 </div>
 
-Icônes teintées (option) : [macos-tahoe-liquid-kde](https://github.com/lestercorderomurillo/macos-tahoe-liquid-kde) de Lester Cordero Murillo, GPL-3.0, icônes Glass réduites à 256 px et livrées dans `src/assets/archives`, installées par `setup.fish`.
