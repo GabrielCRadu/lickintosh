@@ -18,6 +18,10 @@
 #include <hyprland/src/render/gl/GLFramebuffer.hpp>
 #include <hyprland/src/render/pass/PassElement.hpp>
 #include <hyprland/src/event/EventBus.hpp>
+#include <hyprland/src/desktop/view/window/Window.hpp>
+#include <hyprland/src/desktop/view/window/WindowBackend.hpp>
+#include <hyprland/src/desktop/state/WindowState.hpp>
+#include <hyprland/src/ipc/s2/S2.hpp>
 
 extern "C" {
 #include <lua.h>
@@ -861,6 +865,18 @@ static int luaStatus(lua_State* L) {
     return 1;
 }
 
+static std::map<const Desktop::View::CWindow*, CHyprSignalListener> g_minimizeListeners;
+static CHyprSignalListener                                          g_openListener;
+static CHyprSignalListener                                          g_closeListener;
+
+static void watchMinimize(PHLWINDOW window) {
+    g_minimizeListeners[window.get()] = window->backend().m_events.stateRequest.listen([ref = PHLWINDOWREF{window}](const auto& request) {
+        const auto w = ref.lock();
+        if (w && request.minimized.value_or(false))
+            IPC::Socket2::sock()->postEvent({.event = "minimized", .data = std::format("{:x},1", reinterpret_cast<uintptr_t>(w.get()))});
+    });
+}
+
 // ---------------------------------------------------------------------------------------
 // Cycle de vie
 // ---------------------------------------------------------------------------------------
@@ -901,6 +917,11 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
 
     windowFxInit();
 
+    for (const auto& w : Desktop::windowState()->windows())
+        watchMinimize(w);
+    g_openListener  = Event::bus()->m_events.window.open.listen([](PHLWINDOW w) { watchMinimize(w); });
+    g_closeListener = Event::bus()->m_events.window.close.listen([](PHLWINDOW w) { g_minimizeListeners.erase(w.get()); });
+
     g_stageListener = Event::bus()->m_events.render.stage.listen([](Event::SRenderStageEvent e) { onRenderStage(e); });
 
     // niveau overlay : accroche juste avant le premier layer overlay
@@ -928,6 +949,9 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
 
 APICALL EXPORT void PLUGIN_EXIT() {
     windowFxExit();
+    g_openListener.reset();
+    g_closeListener.reset();
+    g_minimizeListeners.clear();
     g_stageListener.reset();
     if (g_wakeTimer) {
         wl_event_source_remove(g_wakeTimer);

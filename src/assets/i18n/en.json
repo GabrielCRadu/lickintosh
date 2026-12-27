@@ -1131,5 +1131,10 @@
   "Aucun raccourci personnalisé n'existe encore. Créez-en un dans Réglages > Raccourcis pour pouvoir ajouter ce bouton.": "No custom shortcuts exist yet. Create one in Settings > Shortcuts before adding this button.",
   "Ouvrir Raccourcis": "Open Shortcuts",
   "Icônes teintées": "Tinted icons",
-  "Les icônes d'applications du Dock, du bureau et de Spotlight suivent la couleur d'accentuation.": "App icons in the Dock, desktop and Spotlight follow the accent color."
+  "Les icônes d'applications du Dock, du bureau et de Spotlight suivent la couleur d'accentuation.": "App icons in the Dock, desktop and Spotlight follow the accent color.",
+  "Placer par rapport à": "Position relative to",
+  "À gauche": "Left",
+  "À droite": "Right",
+  "Au-dessus": "Above",
+  "En dessous": "Below"
 }

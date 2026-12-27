@@ -1409,5 +1409,10 @@
   "Aucun raccourci personnalisé n'existe encore. Créez-en un dans Réglages > Raccourcis pour pouvoir ajouter ce bouton.": "Aún no hay atajos personalizados. Crea uno en Ajustes > Atajos para poder añadir este botón.",
   "Ouvrir Raccourcis": "Abrir Atajos",
   "Icônes teintées": "Iconos tintados",
-  "Les icônes d'applications du Dock, du bureau et de Spotlight suivent la couleur d'accentuation.": "Los iconos de apps del Dock, el escritorio y Spotlight siguen el color de énfasis."
+  "Les icônes d'applications du Dock, du bureau et de Spotlight suivent la couleur d'accentuation.": "Los iconos de apps del Dock, el escritorio y Spotlight siguen el color de énfasis.",
+  "Placer par rapport à": "Colocar respecto a",
+  "À gauche": "Izquierda",
+  "À droite": "Derecha",
+  "Au-dessus": "Encima",
+  "En dessous": "Debajo"
 }
