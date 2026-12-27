@@ -7,7 +7,6 @@ Rectangle {
     id: root
 
     property string kind: ""
-
     Layout.fillWidth: true
     visible: InstallerState.pendingRun === root.kind
     implicitHeight: _col.implicitHeight + 24

@@ -51,12 +51,17 @@ Singleton {
                 property list<var> pinnedFiles: []
             }
 
+            property JsonObject osk: JsonObject {
+                property string layout: ""
+            }
+
             property JsonObject battery: JsonObject {
                 property string powerProfile: ""
             }
 
             property JsonObject topbar: JsonObject {
                 property bool notchVisible:      true
+                property string notchPosition:   "auto"
                 property bool clockVisible:      true
                 property bool clockTextVisible:  true
                 property bool clockBadgeVisible: true
@@ -65,6 +70,7 @@ Singleton {
                 property bool batteryTextVisible:  true
                 property bool batteryIconVisible:  true
 
+                property bool showMicrophone: true
                 property bool showBluetooth:  true
                 property bool showWifi:       true
                 property bool showSystemTray: true
@@ -73,10 +79,24 @@ Singleton {
                 property bool showSpotlight:     true
                 property string clockFormat:  "ddd d MMM HH:mm"
                 property int    barHeight:    30
+                property string position:     "top"
+                property string background:   "none"
+                property bool   floating:     false
+                property real   backgroundOpacity: 0.85
+                property list<string> statusOrder:  []
+                property list<string> statusHidden: ["focus", "mirror", "keyboard"]
+                property list<string> trayHidden:   []
+            }
+
+            property JsonObject windowBars: JsonObject {
+                property bool enabled:      true
+                property bool buttonsRight: false
             }
 
             property JsonObject dockAppearance: JsonObject {
                 property bool enable:            true
+                property bool enabled:           true
+                property string position:        "bottom"
                 property real height:            52
                 property bool hoverToReveal:     true
                 property bool monochromeIcons:   false
@@ -88,10 +108,12 @@ Singleton {
                 property int  iconOverflow:      4
                 property real magnification:     1.50
                 property bool magnificationEnabled: true
+                property string minimizeEffect:  "genie"
             }
 
             property JsonObject general: JsonObject {
                 property string language: "auto"
+                property string keyboardLayout: ""
             }
 
             property JsonObject menuBar: JsonObject {
@@ -102,6 +124,7 @@ Singleton {
                 property string accentColor:  "#1C7AFF"
                 property real   panelOpacity: 0.85
                 property bool   reduceMotion: false
+                property string windowAnimation: "genie"
                 property string mode:         "glass"
                 property string blurPreset:   ""
                 property real   blurWindowOpacity: 0.80
@@ -120,6 +143,7 @@ Singleton {
                 property real   glassDarkenThreshold: 0.70
                 property real   glassDarkenStrength: 0.50
                 property string accentOverride: ""
+                property bool   tintedIcons:    false
                 property bool   blurApplied:  false
                 property string blurStatus:   ""
             }
@@ -140,7 +164,7 @@ Singleton {
                     property bool applications: true
                     property bool files:        true
                     property bool actions:      true
-                    property bool webSearch:    true
+                    property bool calculator:   true
                 }
 
                 property JsonObject clipboard: JsonObject {
@@ -211,6 +235,9 @@ Singleton {
                 property bool captureWindowsSeeded: false
                 property int captureIntervalMs: 200
                 property bool compositorScene: true
+                property int captureScale: 1
+                property int captureMaxFps: 0
+                property bool antiStreakBlur: false
                 property string waterStyle: ""
                 property real windowOpacity: 1.0
                 property var windowOpacityByClass: ({ "kitty": 0.3 })
@@ -257,6 +284,10 @@ Singleton {
                     { "uid": "displayWidget", "type": "displayWidget", "x": 0, "y": 4 },
                     { "uid": "volumeWidget", "type": "volumeWidget", "x": 0, "y": 5 }
                 ]
+            }
+
+            property JsonObject shortcuts: JsonObject {
+                property list<var> items: []
             }
         }
     }

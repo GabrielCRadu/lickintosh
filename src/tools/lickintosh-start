@@ -1,7 +1,12 @@
 #!/bin/sh
 CONF="${XDG_CONFIG_HOME:-$HOME/.config}"
+NAME="${LICKINTOSH_NAME:-lickintosh}"
 STATE="${XDG_STATE_HOME:-$HOME/.local/state}/lickintosh"
-LOG="$STATE/shell.log"
+if [ "$NAME" = "lickintosh" ]; then
+    LOG="$STATE/shell.log"
+else
+    LOG="$STATE/shell-dev.log"
+fi
 AUTO="$STATE/auto-env"
 PATH="$HOME/.local/bin:/usr/local/bin:/usr/bin:/bin:$PATH"
 export PATH
@@ -31,15 +36,21 @@ while [ "$i" -lt 100 ]; do
     sleep 0.2
 done
 
-if pgrep -u "$(id -u)" -fx '(.*/)?(qs|quickshell)( (-c|--config) (quickshell|lickintosh))?' >/dev/null 2>&1; then
+if pgrep -u "$(id -u)" -fx '(.*/)?(qs|quickshell)( (-c|--config) (quickshell|lickintosh|lickintosh-dev))?' >/dev/null 2>&1; then
     exit 0
 fi
 
-SHARE="${XDG_DATA_HOME:-$HOME/.local/share}/lickintosh"
-PLUGIN_SO="$SHARE/plugins/lickintosh_blur.so"
+LK=lickintosh
+[ "$NAME" = "lickintosh-dev" ] && LK=lickintosh-dev
+SHARE="${XDG_DATA_HOME:-$HOME/.local/share}/$LK"
+export LICKINTOSH_DATA="$SHARE"
+if [ "$LK" = lickintosh-dev ]; then
+    export LICKINTOSH_HYPR="$HOME/.config/hypr-dev"
+fi
+PLUGIN_SO="$SHARE/plugins/lickintosh_capture.so"
 
 plugin_loaded() {
-    hyprctl plugin list 2>/dev/null | grep -q lickintosh_blur
+    hyprctl plugin list 2>/dev/null | grep -q lickintosh_capture
 }
 
 if [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] && command -v hyprctl >/dev/null 2>&1 && ! plugin_loaded; then
@@ -51,7 +62,12 @@ if [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] && command -v hyprctl >/dev/null 2>
         hyprctl plugin load "$PLUGIN_SO" >/dev/null 2>&1
         log "hyprctl plugin load $PLUGIN_SO"
     fi
-    plugin_loaded || log "plugin lickintosh_blur not loaded"
+    plugin_loaded || log "plugin lickintosh_capture not loaded"
+fi
+
+if [ "$(locale charmap 2>/dev/null)" != UTF-8 ]; then
+    unset LC_ALL
+    export LC_CTYPE=C.UTF-8
 fi
 
 export XDG_SESSION_TYPE="${XDG_SESSION_TYPE:-wayland}"
@@ -69,9 +85,9 @@ if [ -z "${QS_ICON_THEME:-}" ]; then
         fi
     done
 fi
-# Module QML optionnel Lickintosh.Blur (scène du compositeur via le plugin Hyprland, voir plugin/qml)
-for blur_dir in "$HOME/.local/lib/lickintosh/qml"; do
-    if [ -d "$blur_dir/Lickintosh/Blur" ]; then
+# Module QML optionnel Lickintosh.Capture (scène du compositeur via le plugin Hyprland, voir plugin/capture/qml)
+for blur_dir in "$HOME/.local/lib/$LK/qml"; do
+    if [ -d "$blur_dir/Lickintosh" ]; then
         export QML_IMPORT_PATH="$blur_dir${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}"
         break
     fi
@@ -120,7 +136,7 @@ while :; do
     rung "$fast"
     log "starting qs (attempt $((fast + 1)))${applied:+, fallback settings:$applied}$([ "$soft" = 1 ] && printf ' QT_QUICK_BACKEND=software')"
     start=$(date +%s)
-    qs -c lickintosh >>"$LOG" 2>&1 &
+    qs -c "$NAME" >>"$LOG" 2>&1 &
     pid=$!
     if [ -n "$applied" ] && [ "$soft" = 0 ] && [ ! -s "$AUTO" ]; then
         keep="$applied"

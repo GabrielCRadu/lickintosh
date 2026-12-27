@@ -8,7 +8,7 @@ F||hyprpm update : termine en||hyprpm update: finished in||hyprpm update: termin
 F||hyprpm : preparation du dossier d'etat||hyprpm: preparing the state folder||hyprpm: preparando la carpeta de estado||END
 F||hyprpm : creation du dossier d'etat||hyprpm: creating the state folder||hyprpm: creando la carpeta de estado||END
 F||journal complet :||full log:||registro completo:||END
-F||hyprpm compile et installe le plugin (en-tetes de ta version de Hyprland), puis le module QML Lickintosh.Blur est compile ici||hyprpm builds and installs the plugin (headers of your Hyprland version), then the Lickintosh.Blur QML module is built here||hyprpm compila e instala el plugin (cabeceras de tu version de Hyprland), luego el modulo QML Lickintosh.Blur se compila aqui||END
+F||hyprpm compile et installe le plugin (en-tetes de ta version de Hyprland), puis le module QML Lickintosh.Capture est compile ici||hyprpm builds and installs the plugin (headers of your Hyprland version), then the Lickintosh.Capture QML module is built here||hyprpm compila e instala el plugin (cabeceras de tu version de Hyprland), luego el modulo QML Lickintosh.Capture se compila aqui||END
 F||hyprpm indisponible ou en echec : compilation locale du plugin||hyprpm unavailable or failed: building the plugin locally||hyprpm no disponible o fallido: compilacion local del plugin||END
 F||module QML (cmake) : demarrage||QML module (cmake): started||modulo QML (cmake): iniciado||END
 F||plugin (cmake) : demarrage||plugin (cmake): started||plugin (cmake): iniciado||END
@@ -31,7 +31,7 @@ F||un plugin deja installe est conserve :||an already installed plugin is kept:|
 F||plugin du verre absent (prerequis manquants :||glass plugin missing (missing prerequisites:||plugin del vidrio ausente (faltan requisitos:||END
 F||plugin du verre : compilation echouee (relance setup.fish apres avoir installe les dependances de developpement de Hyprland)||glass plugin: build failed (run setup.fish again after installing the Hyprland development dependencies)||plugin del vidrio: compilacion fallida (vuelve a ejecutar setup.fish tras instalar las dependencias de desarrollo de Hyprland)||END
 F||compile le plugin (||building the plugin (||compilando el plugin (||END
-F||) avec les en-tetes de ta version de Hyprland, puis le module QML Lickintosh.Blur||) with the headers of your Hyprland version, then the Lickintosh.Blur QML module||) con las cabeceras de tu version de Hyprland, luego el modulo QML Lickintosh.Blur||END
+F||) avec les en-tetes de ta version de Hyprland, puis le module QML Lickintosh.Capture||) with the headers of your Hyprland version, then the Lickintosh.Capture QML module||) con las cabeceras de tu version de Hyprland, luego el modulo QML Lickintosh.Capture||END
 F||hyprpm : enregistrement du plugin sur la branche||hyprpm: registering the plugin on branch||hyprpm: registrando el plugin en la rama||END
 F||(recompilation automatique apres une mise a jour de Hyprland)||(automatic rebuild after a Hyprland update)||(recompilacion automatica tras una actualizacion de Hyprland)||END
 E||Plugin Hyprland (scene du compositeur pour le verre)||Hyprland plugin (compositor scene for the glass)||Plugin de Hyprland (escena del compositor para el vidrio)||END
@@ -258,10 +258,54 @@ F||supprime : ||deleted: ||eliminado: ||END
 F||, famille ||, family ||, familia ||END
 F||est absent||is missing||no existe||END
 F||manque : ||missing: ||falta: ||END
+F||configuration Hyprland conservee (--no-hypr), etape ignoree||Hyprland configuration kept (--no-hypr), step skipped||configuracion de Hyprland conservada (--no-hypr), paso omitido||END
+F||le depot complet est dans ||the full repository is in ||el repositorio completo esta en ||END
 F|| conserve|| kept|| conservado||END
+F||module QML installe dans ||QML module installed in ||modulo QML instalado en ||END
+F||installer.qml||installer.qml||installer.qml||END
 F|| installe|| installed|| instalado||END
 F||curseur ||cursor ||cursor ||END
 F|| retire|| removed|| eliminado||END
 F|| actif|| active|| activo||END
 F|| au lieu de || instead of || en lugar de ||END
 F||relance setup.fish||run setup.fish again||vuelve a ejecutar setup.fish||END
+E||Barres de titre||Title bars||Barras de título||END
+F||barres de titre actives||title bars enabled||barras de título activas||END
+F||version de test : barres de la version stable inchangees||test version: stable title bars unchanged||versión de prueba: barras estables sin cambios||END
+F||barres de titre : hyprpm introuvable||title bars: hyprpm not found||barras de título: no se encuentra hyprpm||END
+F||barres de titre : installation echouee||title bars: installation failed||barras de título: instalación fallida||END
+E||Quickshell lance et stable (8 s sans erreur ni plantage)||Quickshell started and stable (8 s without errors or crashes)||Quickshell iniciado y estable (8 s sin errores ni fallos)||END
+E||Quickshell n'a pas demarre : la configuration ne se charge pas ou le shell plante||Quickshell did not start: the configuration fails to load or the shell crashes||Quickshell no se inicio: la configuracion no carga o el shell falla||END
+E||Quickshell tourne mais le dernier lancement a echoue ou plante en boucle : voir les erreurs ci-dessous||Quickshell is running but the last launch failed or keeps crashing: see the errors below||Quickshell esta en ejecucion pero el ultimo inicio fallo o se cierra en bucle: mira los errores de abajo||END
+F||journal complet : ||full log: ||registro completo: ||END
+F||Quickshell n'est pas stable apres 24 s : le lancement n'est pas confirme, lis ||Quickshell is not stable after 24 s: the launch is not confirmed, read ||Quickshell no es estable tras 24 s: el inicio no esta confirmado, lee ||END
+F||Quickshell n'a pas demarre (voir ||Quickshell did not start (see ||Quickshell no se inicio (mira ||END
+F||lancement de Quickshell non confirme (voir ||Quickshell launch not confirmed (see ||inicio de Quickshell no confirmado (mira ||END
+E||Quickshell tourne deja et ni son code ni le plugin n'ont change||Quickshell is already running and neither its code nor the plugin changed||Quickshell ya esta en ejecucion y ni su codigo ni el plugin han cambiado||END
+F||retour automatique a la version precedente du shell (||automatic return to the previous shell version (||regreso automatico a la version anterior del shell (||END
+F||la version precedente tourne : la nouvelle version du shell est a corriger (journal : ||the previous version is running: the new shell version needs fixing (log: ||la version anterior funciona: hay que corregir la nueva version del shell (registro: ||END
+F||la version precedente ne demarre pas non plus : lis ||the previous version does not start either: read ||la version anterior tampoco arranca: lee ||END
+F||pas de sauvegarde a restaurer : pour revenir a une version stable, git -C ||no backup to restore: to go back to a stable version, run git -C ||no hay copia que restaurar: para volver a una version estable, ejecuta git -C ||END
+F|| checkout main puis relance setup.fish --reinstall|| checkout main then rerun setup.fish --reinstall|| checkout main y vuelve a ejecutar setup.fish --reinstall||END
+E||la nouvelle version du shell ne demarre pas : version precedente restauree||the new shell version does not start: previous version restored||la nueva version del shell no arranca: version anterior restaurada||END
+F||aucune version du shell ne demarre (voir ||no shell version starts (see ||ninguna version del shell arranca (mira ||END
+F||restauration de la sauvegarde ||restoring backup ||restaurando la copia ||END
+E||aucune sauvegarde du shell dans ~/.local/share/lickintosh/backups||no shell backup in ~/.local/share/lickintosh/backups||no hay copias del shell en ~/.local/share/lickintosh/backups||END
+F||la sauvegarde ne demarre pas non plus : lis ||the backup does not start either: read ||la copia tampoco arranca: lee ||END
+F||Module presse-papiers natif (Lickintosh.Clipboard)||Native clipboard module (Lickintosh.Clipboard)||Modulo portapapeles nativo (Lickintosh.Clipboard)||END
+F||module presse-papiers absent, etape ignoree||clipboard module missing, step skipped||modulo portapapeles ausente, paso omitido||END
+F||prerequis manquants pour le presse-papiers natif, etape ignoree||missing prerequisites for native clipboard, step skipped||faltan prerequisitos para el portapapeles nativo, paso omitido||END
+F||echec de la compilation du presse-papiers natif (wl-copy reste utilise)||native clipboard build failed (wl-copy stays in use)||fallo en la compilacion del portapapeles nativo (se sigue usando wl-copy)||END
+E||Icones teintees (couleur d'accentuation)||Tinted icons (accent color)||Iconos tintados (color de enfasis)||END
+E||icones teintees deja installees||tinted icons already installed||iconos tintados ya instalados||END
+E||icones teintees installees : active-les dans Reglages, Apparence||tinted icons installed: enable them in Settings, Appearance||iconos tintados instalados: activalos en Ajustes, Apariencia||END
+E||Decompression des polices, icones et curseurs||Unpacking fonts, icons and cursors||Descomprimiendo fuentes, iconos y cursores||END
+E||echec de la decompression des archives de assets/archives||could not unpack the archives in assets/archives||fallo al descomprimir los archivos de assets/archives||END
+E||aucune police dans les archives, etape ignoree||no font in the archives, step skipped||ninguna fuente en los archivos, paso omitido||END
+E||aucun theme dans les archives, etape ignoree||no theme in the archives, step skipped||ningun tema en los archivos, paso omitido||END
+E||curseur absent des archives, etape ignoree||cursor missing from the archives, step skipped||cursor ausente de los archivos, paso omitido||END
+E||icones teintees absentes des archives, etape ignoree||tinted icons missing from the archives, step skipped||iconos tintados ausentes de los archivos, paso omitido||END
+E||Fastfetch Lickintosh||Lickintosh fastfetch||Fastfetch de Lickintosh||END
+E||fastfetch configure||fastfetch configured||fastfetch configurado||END
+E||Remplacer ta configuration fastfetch ? (sauvegarde faite avant)||Replace your fastfetch configuration? (a backup is made first)||Reemplazar tu configuracion de fastfetch? (antes se guarda una copia)||END
+E||configuration fastfetch conservee||fastfetch configuration kept||configuracion de fastfetch conservada||END

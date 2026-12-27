@@ -38,11 +38,13 @@ Singleton {
     }
 
     function byName(name) {
-        return name ? root.retheme(Quickshell.iconPath(name, true)) : ""
+        if (!name)
+            return ""
+        return TintedIcons.path(name === "preferences-system" ? "gnome-settings" : name) || root.retheme(Quickshell.iconPath(name, true))
     }
 
     function forApp(entry) {
-        return entry && entry.icon ? root.byName(entry.icon) : ""
+        return entry && entry.icon ? root.resolve(entry.icon) : ""
     }
 
     function forAppId(appId) {

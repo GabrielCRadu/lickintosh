@@ -4,6 +4,7 @@ Consignes pour les agents de code (et utile à tout contributeur) travaillant su
 
 ## Git
 - Travaille sur la branche `dev`. Ne pousse jamais sur `main` : seul le mainteneur y fusionne `dev`.
+- Exception : tout ce qui touche à `plugin/` se fait sur `liquidglass-recherche`, jamais sur `dev`.
 - Avant de pousser : `git pull --rebase origin dev`.
 - Les commits sont faits sous l'identité du mainteneur.
 - `ci-status.md` est mis à jour par la CI (commits `[skip ci]`) : ne le modifie pas à la main.
@@ -16,7 +17,7 @@ Consignes pour les agents de code (et utile à tout contributeur) travaillant su
   - `src/services/` : singletons et états partagés (`ShellConfig`, `Theme`, `I18n`, `ShellMotion`, `WidgetState`, `GlassSceneStatus`…).
   - `src/assets/` : icônes, polices, shaders, traductions (`src/assets/i18n/{fr,en,es}.json`), configuration Hyprland en Lua (`src/assets/config/hypr/hyprlua/`).
   - `src/tools/` : scripts d'appoint, `src/tools/lickintosh-start` (lanceur), `src/tools/setup-i18n.txt` (traductions de `setup.fish`).
-- `plugin/` : plugin Hyprland qui exporte la scène rendue aux clients, avec son protocole (`plugin/protocol/`), des clients d'exemple (`plugin/client/`), son module QML `Lickintosh.Blur` (`plugin/qml/`) et sa doc (`plugin/README.md`). Il reste générique : aucune logique propre à Lickintosh dans `plugin/`.
+- `plugin/` : plugin Hyprland qui exporte la scène rendue aux clients, avec son protocole (`plugin/capture/protocol/`), des clients d'exemple (`plugin/capture/client/`), son module QML `Lickintosh.Capture` (`plugin/capture/qml/`) et sa doc (`plugin/capture/README.md`). Il reste générique : aucune logique propre à Lickintosh dans `plugin/`.
 - Racine : `setup.fish`, `setup.sh`, `README*.md`, `.github/`.
 
 ## Règles de code

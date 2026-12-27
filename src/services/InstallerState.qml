@@ -40,6 +40,40 @@ Singleton {
         : (root.channels.indexOf(root.currentBranch) >= 0 ? root.currentBranch : "main"))
     readonly property var channels: ["main", "dev", "liquidglass-recherche"]
 
+    property string devMode: "branch"
+    property string devValue: ""
+    property string devCommit: ""
+    property int devDirty: 0
+    readonly property bool devValid: devMode === "local"
+        || (devMode === "pr" && /^[0-9]{1,6}$/.test(devValue))
+        || (devMode === "branch" && /^[A-Za-z0-9][A-Za-z0-9._\/-]{0,100}$/.test(devValue) && devValue.indexOf("..") < 0)
+
+    function readDevInfo() {
+        if (devInfoProc.running) return
+        devInfoProc.buf = ""
+        devInfoProc.command = ["sh", "-c", "c=$(git -C \"$1\" rev-parse --short HEAD) || exit 1; echo \"$c\"; git -C \"$1\" status --porcelain | wc -l", "sh", repoDir]
+        devInfoProc.running = true
+    }
+
+    function devRun(kind, args) {
+        var script = polkitAgent + "t=" + q(shellInstallDir + "/tools/lickintosh-dev") + "; [ -f \"$t\" ] || t=" + q(repoDir + "/src/tools/lickintosh-dev") + "; [ -f \"$t\" ] || { echo 'lickintosh-dev introuvable : mets a jour avec setup.fish'; exit 1; }; export LICKINTOSH_REPO=" + q(repoDir) + " LICKINTOSH_ROOT_CMD=pkexec; exec sh \"$t\" \"$@\""
+        runMain(kind, ["sh", "-c", script, "sh"].concat(args))
+    }
+
+    function devInstall() {
+        if (busy || !devValid) return
+        var args = ["install", devMode]
+        if (devMode !== "local") args.push(devValue)
+        devRun("dev", args)
+    }
+    function devCtl(kind, action) { devRun(kind, [action]) }
+    function devStart() { devCtl("devstart", "start") }
+    function devStable() { devCtl("devstable", "stable") }
+    function devPlugin() { devCtl("devplugin", "plugin") }
+
+    function openShellLog() { openPath(stateDir + "/shell.log") }
+    function openDevLog() { openPath(stateDir + "/shell-dev.log") }
+
     function setChannel(b) {
         root.chosenChannel = b
         ShellConfig.options.updates.channel = b
@@ -197,8 +231,14 @@ Singleton {
         stepEstSecs = 0
         totalEstSecs = 0
         busy = true
-        runner.command = cmd
+        runner.command = ["setsid"].concat(cmd)
         runner.running = true
+    }
+
+    function stopRunning() {
+        var groups = [runner, depsProc].filter(p => p.running).map(p => String(p.processId))
+        if (groups.length > 0)
+            Quickshell.execDetached(["sh", "-c", "for p; do kill -s TERM -- \"-$p\" 2>/dev/null; done", "sh"].concat(groups))
     }
 
     function installArgs() {
@@ -215,7 +255,7 @@ Singleton {
         branchProc.command = ["git", "-C", repoDir, "rev-parse", "--abbrev-ref", "HEAD"]
         branchProc.running = true
     }
-    onRepoDirChanged: readBranch()
+    onRepoDirChanged: { readBranch(); readDevInfo() }
 
     function requestRun(kind) { if (!busy) pendingRun = kind }
     function cancelRun() { pendingRun = "" }
@@ -259,7 +299,7 @@ Singleton {
         depsRunning = true
         depsResult = ""
         depsLog = ""
-        depsProc.command = ["sh", "-c", root.polkitPrelude + "LICKINTOSH_ROOT_CMD=pkexec fish \"$1\" --cli -y --deps-only 2>&1; echo \"[exit $?]\"", "sh", script]
+        depsProc.command = ["setsid", "sh", "-c", root.polkitPrelude + "LICKINTOSH_ROOT_CMD=pkexec fish \"$1\" --cli -y --deps-only 2>&1; echo \"[exit $?]\"", "sh", script]
         depsProc.running = true
     }
 
@@ -267,7 +307,7 @@ Singleton {
     readonly property string startCmd: "setsid sh " + q(shellInstallDir + "/tools/lickintosh-start") + " >/dev/null 2>&1 &"
     function startShell() { detached(startCmd) }
     function stopShell() { detached("pkill -f '[l]ickintosh-start'; qs -c lickintosh kill") }
-    function restartShell() { detached("qs -c lickintosh kill >/dev/null 2>&1; sleep 1; " + startCmd) }
+    function restartShell() { detached("pkill -f '[l]ickintosh-start'; qs -c lickintosh kill >/dev/null 2>&1; for i in $(seq 50); do pgrep -fx '(.*/)?(qs|quickshell) (-c|--config) lickintosh' >/dev/null || break; sleep 0.2; done; " + startCmd) }
     function lockScreen() { detached("qs -c lickintosh ipc call lock lock") }
     function openPath(p) { Quickshell.execDetached(["xdg-open", p]) }
 
@@ -287,6 +327,12 @@ Singleton {
                 if (k === "install" || k === "update") root.runPlan()
                 if (k === "update") root.readBranch()
                 if (k === "update" && code === 0 && root.optLaunch) root.restartShell()
+            }
+            if (k.indexOf("dev") === 0) {
+                root.onLine(code === 0 ? I18n.tr("✓ Terminé") : I18n.tr("! Terminé avec le code %1").replace("%1", code))
+                root.notice = code === 0 ? I18n.tr("Terminé.") : I18n.tr("Une erreur est survenue : voir la sortie ci-dessous.")
+                if (k === "dev" && code === 0) Qt.callLater(root.devStart)
+                root.readDevInfo()
             }
         }
     }
@@ -310,6 +356,17 @@ Singleton {
                 var tail = lines.filter(function(l) { return l.trim() !== "" })
                 root.planError = tail.length > 0 ? tail[tail.length - 1] : "code " + code
             }
+        }
+    }
+
+    Process {
+        id: devInfoProc
+        property string buf: ""
+        stdout: SplitParser { onRead: d => devInfoProc.buf += d.trim() + "\n" }
+        onExited: (code, status) => {
+            var l = devInfoProc.buf.trim().split("\n")
+            root.devCommit = code === 0 && l.length > 0 ? l[0] : ""
+            root.devDirty = code === 0 && l.length > 1 ? parseInt(l[1]) || 0 : 0
         }
     }
 

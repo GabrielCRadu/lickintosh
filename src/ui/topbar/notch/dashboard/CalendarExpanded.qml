@@ -21,11 +21,15 @@ Item {
         return n.charAt(0).toUpperCase() + n.slice(1)
     }
 
+    readonly property bool vertical: NotchState.verticalPanel
+
     component Divider: Rectangle {
-        Layout.preferredWidth: 1
-        Layout.fillHeight: true
-        Layout.topMargin: 4
-        Layout.bottomMargin: 4
+        Layout.preferredWidth: root.vertical ? -1 : 1
+        Layout.preferredHeight: root.vertical ? 1 : -1
+        Layout.fillWidth: root.vertical
+        Layout.fillHeight: !root.vertical
+        Layout.topMargin: root.vertical ? 0 : 4
+        Layout.bottomMargin: root.vertical ? 0 : 4
         color: "#262626"
     }
 
@@ -58,16 +62,18 @@ Item {
         }
     }
 
-    RowLayout {
+    GridLayout {
         anchors.fill: parent
         anchors.margins: 8
-        spacing: 14
+        columns: root.vertical ? 1 : 5
+        columnSpacing: 14
+        rowSpacing: 10
 
         ColumnLayout {
-            Layout.preferredWidth: 170
-            Layout.maximumWidth: 170
-            Layout.fillWidth: false
-            Layout.fillHeight: true
+            Layout.preferredWidth: root.vertical ? -1 : 170
+            Layout.maximumWidth: root.vertical ? Number.POSITIVE_INFINITY : 170
+            Layout.fillWidth: root.vertical
+            Layout.fillHeight: !root.vertical
             spacing: 2
 
             Item { Layout.fillHeight: true }
@@ -106,7 +112,8 @@ Item {
             id: gridArea
             Layout.fillWidth: true
             Layout.preferredWidth: 1
-            Layout.fillHeight: true
+            Layout.fillHeight: !root.vertical
+            Layout.preferredHeight: root.vertical ? 210 : -1
 
             readonly property real cellH: gridArea.height / (root.rows + 1)
 
@@ -184,9 +191,9 @@ Item {
         Divider {}
 
         ColumnLayout {
-            Layout.preferredWidth: 190
-            Layout.maximumWidth: 190
-            Layout.fillWidth: false
+            Layout.preferredWidth: root.vertical ? -1 : 190
+            Layout.maximumWidth: root.vertical ? Number.POSITIVE_INFINITY : 190
+            Layout.fillWidth: root.vertical
             Layout.fillHeight: true
             spacing: 6
 

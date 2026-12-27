@@ -4,11 +4,12 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import "monitorLayout.js" as MonitorLayout
 
 Singleton {
     id: root
 
-    readonly property string monitorsLuaPath: Quickshell.env("HOME") + "/.config/hypr/hyprlua/monitors.lua"
+    readonly property string monitorsLuaPath: (Quickshell.env("LICKINTOSH_HYPR") || (Quickshell.env("HOME") + "/.config/hypr")) + "/hyprlua/monitors.lua"
 
     property var monitors: []
     property bool loading: false
@@ -37,9 +38,15 @@ Singleton {
                     root.monitors = []
                 }
                 root.loading = false
+                if (MonitorLayout.hasOverlap(root.monitors) && root._repairs < 1) {
+                    root._repairs++
+                    root._commit(MonitorLayout.separate(MonitorLayout.copy(root.monitors), ""))
+                }
             }
         }
     }
+
+    property int _repairs: 0
 
     function _quoteLua(str) {
         return "\"" + String(str).replace(/\\/g, "\\\\").replace(/"/g, "\\\"") + "\""
@@ -73,17 +80,11 @@ Singleton {
         if (m.sdrsaturation !== undefined && m.sdrsaturation !== 1) {
             fields.push("sdrsaturation = " + m.sdrsaturation)
         }
-        if (m.mirror) {
+        if (m.mirror && m.mirror !== "none") {
             fields.push("mirror = " + root._quoteLua(m.mirror))
         }
 
         return "hl.monitor({ " + fields.join(", ") + " })"
-    }
-
-    function _applyLiveEval(m) {
-        var luaCall = root._monitorSpecToLua(m)
-        _applyProc.command = ["hyprctl", "eval", luaCall]
-        _applyProc.running = true
     }
 
     Process {
@@ -93,47 +94,56 @@ Singleton {
         }
     }
 
-    function applyAndPersist(monitorSpec) {
-        var list = root.monitors.slice()
-        var found = false
-        for (var i = 0; i < list.length; i++) {
-            if (list[i].name === monitorSpec.output) {
-                list[i] = Object.assign({}, list[i], monitorSpec)
-                found = true
-                break
-            }
+    function _spec(m) {
+        return {
+            output: m.name,
+            mode: m.width && m.height ? (m.width + "x" + m.height + "@" + (m.refreshRate ? m.refreshRate.toFixed(2) : "60")) : "preferred",
+            position: MonitorLayout.placed(m) ? (m.x + "x" + m.y) : "auto",
+            scale: MonitorLayout.scaleOf(m),
+            transform: m.transform || 0,
+            vrr: m.vrr ? 1 : 0,
+            bitdepth: m.bitdepth === 10 ? 10 : 8,
+            cm: m.cm || m.colorManagementPreset,
+            sdrbrightness: m.sdrbrightness !== undefined ? m.sdrbrightness : m.sdrBrightness,
+            sdrsaturation: m.sdrsaturation !== undefined ? m.sdrsaturation : m.sdrSaturation,
+            mirror: m.mirror !== undefined ? m.mirror : m.mirrorOf,
+            disabled: m.disabled || false
         }
-        if (!found) list.push(monitorSpec)
-        root.monitors = list
-
-        root._applyLiveEval(monitorSpec)
-        root._writeLuaFile()
     }
 
-    property var _pendingSpecs: []
+    function _commit(list) {
+        root.monitors = list
+        var calls = list.map(function(m) { return root._monitorSpecToLua(root._spec(m)) })
+        _applyProc.command = ["hyprctl", "eval", calls.join("\n")]
+        _applyProc.running = true
+        var fallback = "hl.monitor({ output = \"\", mode = \"preferred\", position = \"auto\", scale = \"auto\" })"
+        _luaFileView.setText("---@module 'hl'\n\n" + [fallback].concat(calls).join("\n") + "\n")
+    }
 
-    function _writeLuaFile() {
-        var lines = []
-        for (var i = 0; i < root.monitors.length; i++) {
-            var m = root.monitors[i]
-            var spec = {
-                output: m.name || m.output,
-                mode: m.width && m.height ? (m.width + "x" + m.height + "@" + (m.refreshRate ? m.refreshRate.toFixed(2) : "60")) : "preferred",
-                position: (m.x !== undefined && m.y !== undefined) ? (m.x + "x" + m.y) : "auto",
-                scale: m.scale || 1,
-                transform: m.transform || 0,
-                vrr: m.vrr ? 1 : 0,
-                bitdepth: m.bitdepth === 10 ? 10 : 8,
-                cm: m.cm || m.colorManagementPreset,
-                sdrbrightness: m.sdrbrightness !== undefined ? m.sdrbrightness : m.sdrBrightness,
-                sdrsaturation: m.sdrsaturation !== undefined ? m.sdrsaturation : m.sdrSaturation,
-                mirror: m.mirror || m.mirrorOf,
-                disabled: m.disabled || false
-            }
-            lines.push(root._monitorSpecToLua(spec))
+    function applyAndPersist(spec) {
+        var patch = Object.assign({}, spec)
+        delete patch.output
+        delete patch.position
+        delete patch.mode
+        if (spec.position === "auto")
+            patch.auto = true
+        var mode = /^(\d+)x(\d+)@([\d.]+)/.exec(spec.mode || "")
+        if (mode) {
+            patch.width = Number(mode[1])
+            patch.height = Number(mode[2])
+            patch.refreshRate = Number(mode[3])
         }
-        var content = "---@module 'hl'\n\n" + lines.join("\n") + "\n"
-        _luaFileView.setText(content)
+        if (patch.scale === "auto")
+            patch.scale = 1
+        if (patch.mirror !== undefined)
+            patch.mirrorOf = patch.mirror || "none"
+        root._repairs = 0
+        root._commit(MonitorLayout.change(root.monitors, spec.output, patch))
+    }
+
+    function place(name, anchor, side) {
+        root._repairs = 0
+        root._commit(MonitorLayout.place(root.monitors, name, anchor, side))
     }
 
     FileView {

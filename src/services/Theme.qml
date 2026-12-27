@@ -104,6 +104,7 @@ Singleton {
     readonly property var glassElements: [
         { id: "*",           name: "Tous" },
         { id: "dock",        name: "Dock" },
+        { id: "topbar",      name: "Barre du haut" },
         { id: "spotlight",   name: "Spotlight" },
         { id: "cc",          name: "Centre de contrôle" },
         { id: "notifcenter", name: "Notifications" },
@@ -427,7 +428,7 @@ Singleton {
         var lua = "hl.config({ decoration = { active_opacity = " + a + ", inactive_opacity = " + b + ", blur = " + root._luaTable(root._nest(flat)) + " } })\n"
             + "pcall(function() if _G.lickintosh_rule then _G.lickintosh_rule:set_enabled(false) end end)\n"
             + (onWindows
-                ? "_G.lickintosh_rule = hl.window_rule({ name = \"lickintosh-blur-@TS@\", match = { class = \".*\" }, opacity = \"" + a + " override " + b + " override 1.0 override\" })\n"
+                ? "_G.lickintosh_rule = hl.window_rule({ name = \"lickintosh-capture-@TS@\", match = { class = \".*\" }, opacity = \"" + a + " override " + b + " override 1.0 override\" })\n"
                 : "pcall(function() _G.lickintosh_rule = hl.window_rule({ name = \"lickintosh-noblur-@TS@\", match = { class = \".*\" }, no_blur = true }) end)\n")
             + "pcall(function() for _, r in ipairs(_G.lickintosh_layers or {}) do r:set_enabled(false) end end)\n"
             + "_G.lickintosh_layers = {}\n"

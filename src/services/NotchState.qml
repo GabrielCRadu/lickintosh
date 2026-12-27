@@ -11,6 +11,7 @@ Singleton {
 
     reloadableId: "notchState"
 
+    property bool verticalPanel: false
     property real topbarZoneWidth: 220
 
     property string visualState: "idle"
@@ -36,6 +37,7 @@ Singleton {
     }
 
     readonly property var  _battery: UPower.displayDevice
+    readonly property bool batteryReady: root._battery !== null && root._battery.ready
     readonly property bool batteryCharging: root._battery !== null
                                              && root._battery.isLaptopBattery
                                              && root._battery.state === UPowerDeviceState.Charging

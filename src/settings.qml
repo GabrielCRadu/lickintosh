@@ -5,6 +5,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import QtQuick.Window
 import Quickshell
+import Quickshell.Io
 import qs.components.glass
 import qs.components
 import qs.services
@@ -15,6 +16,15 @@ FloatingWindow {
     id: root
 
     visible: true
+    onVisibleChanged: if (!visible) Qt.quit()
+
+    function requestClose() { closer.running = true }
+
+    Process {
+        id: closer
+        command: ["sh", Quickshell.shellDir + "/assets/config/hypr/hyprlua/close-window.sh"]
+        onExited: function(code) { if (code !== 0) Qt.quit() }
+    }
     title: I18n.tr("Réglages")
     implicitWidth: 900
     implicitHeight: 620
@@ -59,6 +69,7 @@ FloatingWindow {
             title: I18n.tr("Système"),
             items: [
                 { name: "Général",                  icon: "settings/general.svg",       component: "GeneralPage", implemented: true },
+                { name: "Raccourcis",               icon: "settings/accessibility.svg", component: "ShortcutsPage", implemented: true },
                 { name: "Apparence",                 icon: "settings/appearance.svg",    component: "AppearancePage", implemented: true },
                 { name: "IA",                         icon: "ai.svg",                     component: "AiSettingsPage", implemented: true },
                 { name: "Control Center",             icon: "control-center.svg",         component: "ControlCenterPage", implemented: true },
@@ -209,7 +220,7 @@ FloatingWindow {
                                     cursorShape: Qt.PointingHandCursor
                                     onEntered: _trafficLights._hovered = true
                                     onExited:  _trafficLights._hovered = false
-                                    onClicked: Qt.quit()
+                                    onClicked: root.requestClose()
                                 }
                             }
 
@@ -233,7 +244,9 @@ FloatingWindow {
                                     cursorShape: Qt.PointingHandCursor
                                     onEntered: _trafficLights._hovered = true
                                     onExited:  _trafficLights._hovered = false
-                                    onClicked: Quickshell.execDetached(["hyprctl", "dispatch", "hl.dsp.window.move({ workspace = \"special:minimized\" })"])
+                                    onClicked: Quickshell.execDetached(["hyprctl", "dispatch", ShellConfig.options.dockAppearance.enabled
+                                        ? "hl.dsp.event(\"lickintosh-minimize\")"
+                                        : "hl.dsp.window.move({ workspace = \"special:minimized\" })"])
                                 }
                             }
 
@@ -540,6 +553,7 @@ FloatingWindow {
                                 case "TopBarPage":    return _topbarComp
                                 case "DockPage":      return _dockComp
                                 case "GeneralPage":   return _generalComp
+                                case "ShortcutsPage": return _shortcutsComp
                                 case "AiSettingsPage": return _aiComp
                                 case "ControlCenterPage": return _ccPageComp
                                 case "MonitorsPage": return _monitorsComp
@@ -564,6 +578,7 @@ FloatingWindow {
     Component { id: _topbarComp; TopBarPage {} }
     Component { id: _dockComp;   DockPage {} }
     Component { id: _generalComp; GeneralPage {} }
+    Component { id: _shortcutsComp; ShortcutsPage {} }
     Component { id: _aiComp; AiSettingsPage {} }
     Component { id: _ccPageComp; ControlCenterPage {} }
     Component { id: _monitorsComp; MonitorsPage {} }
