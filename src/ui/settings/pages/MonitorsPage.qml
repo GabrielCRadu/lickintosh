@@ -210,6 +210,65 @@ ContentPage {
                     }
                 }
 
+                Repeater {
+                    model: MonitorState.monitors.filter(function(m) {
+                        return m.name !== _monSection.modelData.name && !m.disabled && (!m.mirrorOf || m.mirrorOf === "none")
+                    })
+
+                    RowLayout {
+                        id: _placeRow
+                        required property var modelData
+                        Layout.fillWidth: true
+                        spacing: 6
+
+                        CFText {
+                            text: I18n.tr("Placer par rapport à") + " " + _placeRow.modelData.name
+                            font.pixelSize: 12
+                            gray: true
+                            elide: Text.ElideRight
+                            Layout.fillWidth: true
+                        }
+
+                        Repeater {
+                            model: [
+                                { side: "left", label: I18n.tr("À gauche") },
+                                { side: "right", label: I18n.tr("À droite") },
+                                { side: "up", label: I18n.tr("Au-dessus") },
+                                { side: "down", label: I18n.tr("En dessous") }
+                            ]
+
+                            Rectangle {
+                                id: _sideButton
+                                required property var modelData
+                                Layout.preferredWidth: 78
+                                Layout.preferredHeight: 26
+                                radius: 7
+                                color: _sideMouse.containsMouse ? "#24ffffff" : "#18ffffff"
+                                border.color: "#14ffffff"
+                                border.width: 1
+
+                                CFText {
+                                    anchors.centerIn: parent
+                                    width: parent.width - 8
+                                    horizontalAlignment: Text.AlignHCenter
+                                    text: _sideButton.modelData.label
+                                    font.pixelSize: 11
+                                    color: Theme.textPrimary
+                                    elide: Text.ElideRight
+                                }
+
+                                MouseArea {
+                                    id: _sideMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: MonitorState.place(_monSection.modelData.name, _placeRow.modelData.name, _sideButton.modelData.side)
+                                }
+                            }
+                        }
+                    }
+                }
+
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: 10

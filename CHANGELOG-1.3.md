@@ -42,7 +42,13 @@
 - Icônes des AppImage et des applications à chemin absolu, icônes des notifications.
 - Notch, IA et Dock mal placés avec une barre latérale ; micro qui débordait.
 - Menus : impossible de revenir au menu principal après l'ouverture d'un sous-menu.
+- Une application qui demande sa réduction (son propre bouton) restait figée.
+- Écrans qui se chevauchaient après un changement d'échelle, de résolution ou de rotation ; choix de la position de chaque écran dans les réglages.
 - Plugin sur pilotes NVIDIA (buffers), buffers non libérés par le module QML.
+
+## Contributeurs
+
+Merci à [@glimp-ly](https://github.com/glimp-ly) (sécurité et synchronisation du plugin, shaders, micro, notch, notifications, Dock), [@tom-jm69](https://github.com/tom-jm69) (performances et mémoire de la capture, NVIDIA, flou sans traînées) et [@tobianakondra](https://github.com/tobianakondra) (dispositions clavier), ainsi qu'à toutes les personnes qui ont signalé des problèmes.
 
 ## Limites connues
 
