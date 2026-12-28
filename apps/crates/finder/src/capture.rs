@@ -75,6 +75,7 @@ pub fn capture(app: Finder, path: &str, script: &str, width: u32, height: u32) -
                 h.step(&mut app, dt, &[Event::Modifiers(m)]);
             }
             "w" => h.settle(&mut app, 1.0),
+            "sleep" => std::thread::sleep(std::time::Duration::from_millis(arg.parse().map_err(|_| "sleep:ms")?)),
             "shot" => {
                 h.settle(&mut app, 1.0);
                 write_png(arg, &h.pixels(), width, height)?;

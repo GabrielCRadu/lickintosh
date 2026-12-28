@@ -12,3 +12,4 @@ libc = "0.2"
 xattr = "1"
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
 regex = "1"
+notify = "8"

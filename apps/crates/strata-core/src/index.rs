@@ -1,4 +1,5 @@
 use crate::query::Query;
+use std::collections::HashSet;
 use std::io::Write;
 use std::os::unix::ffi::{OsStrExt, OsStringExt};
 use std::os::unix::fs::MetadataExt;
@@ -113,6 +114,41 @@ impl Index {
         found.into_iter().map(|(_, _, p)| p.to_path_buf()).collect()
     }
 
+    pub fn indexable(&self, path: &Path) -> bool {
+        let query = Query::default();
+        path.strip_prefix(&self.root)
+            .is_ok_and(|rest| rest.components().count() > 0 && !rest.components().any(|c| query.skips(&c.as_os_str().to_string_lossy())))
+    }
+
+    pub fn directories(&self) -> impl Iterator<Item = &Path> {
+        std::iter::once(self.root.as_path()).chain(self.records.iter().filter(|r| r.is_dir).map(|r| r.path.as_path()))
+    }
+
+    pub fn apply(&mut self, changed: &HashSet<PathBuf>) -> Vec<PathBuf> {
+        let known: HashSet<PathBuf> = self.records.iter().filter(|r| r.is_dir && changed.contains(&r.path)).map(|r| r.path.clone()).collect();
+        let gone: Vec<&PathBuf> = changed.iter().filter(|p| p.symlink_metadata().is_err()).collect();
+        self.records.retain(|r| !changed.contains(&r.path) && !gone.iter().any(|g| r.path.starts_with(g)));
+        let mut added_directories = Vec::new();
+        let mut present: HashSet<PathBuf> = HashSet::new();
+        for path in changed {
+            let Ok(meta) = path.symlink_metadata() else { continue };
+            if !self.indexable(path) {
+                continue;
+            }
+            present.insert(path.clone());
+            self.records.push(Record { path: path.clone(), is_dir: meta.is_dir(), size: meta.len(), mtime: meta.mtime() });
+            if meta.is_dir() && !known.contains(path) {
+                added_directories.push(path.clone());
+                if let Some(tree) = Self::build(path, &AtomicBool::new(false)) {
+                    added_directories.extend(tree.records.iter().filter(|r| r.is_dir).map(|r| r.path.clone()));
+                    self.records.retain(|r| !r.path.starts_with(path) || r.path == *path);
+                    self.records.extend(tree.records);
+                }
+            }
+        }
+        added_directories
+    }
+
     pub fn covers(&self, query: &Query) -> bool {
         !query.include_hidden && !query.include_noise && query.scope_path.is_none()
     }
@@ -139,6 +175,24 @@ mod tests {
         assert_eq!(Index::load(&d.join("index")).unwrap(), index);
         assert_eq!(index.search(&Query::parse("ext:pdf"), 10), vec![d.join("root/sub/report.pdf")]);
         assert!(index.search(&Query::parse("secret"), 10).is_empty());
+    }
+
+    #[test]
+    fn follows_creations_moves_and_deletions() {
+        let d = scratch("apply");
+        let root = d.join("root");
+        let mut index = Index::build(&root, &AtomicBool::new(false)).unwrap();
+        std::fs::create_dir(root.join("new")).unwrap();
+        std::fs::write(root.join("new/inside.txt"), "x").unwrap();
+        let watched = index.apply(&HashSet::from([root.join("new")]));
+        assert_eq!(watched, vec![root.join("new")]);
+        assert_eq!(index.search(&Query::parse("inside"), 10), vec![root.join("new/inside.txt")]);
+        std::fs::rename(root.join("sub"), root.join("renamed")).unwrap();
+        index.apply(&HashSet::from([root.join("sub"), root.join("renamed")]));
+        assert_eq!(index.search(&Query::parse("report"), 10), vec![root.join("renamed/report.pdf")]);
+        std::fs::remove_dir_all(root.join("new")).unwrap();
+        index.apply(&HashSet::from([root.join("new")]));
+        assert!(index.search(&Query::parse("inside"), 10).is_empty());
     }
 
     #[test]

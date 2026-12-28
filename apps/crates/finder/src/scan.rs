@@ -17,25 +17,6 @@ pub struct Scanner {
 }
 
 impl Scanner {
-    pub fn refresh_index(&self, root: PathBuf, file: PathBuf) {
-        let shared = self.index.clone();
-        std::thread::spawn(move || {
-            if let Some(stored) = strata_core::index::Index::load(&file)
-                && stored.root == root
-                && let Ok(mut slot) = shared.write()
-                && slot.is_none()
-            {
-                *slot = Some(stored);
-            }
-            if let Some(fresh) = strata_core::index::Index::build(&root, &AtomicBool::new(false)) {
-                let _ = fresh.save(&file);
-                if let Ok(mut slot) = shared.write() {
-                    *slot = Some(fresh);
-                }
-            }
-        });
-    }
-
     pub fn start(&mut self, job: Job, root: PathBuf, waker: Option<rust_glass::Waker>) {
         self.cancel();
         let (tx, rx) = channel();

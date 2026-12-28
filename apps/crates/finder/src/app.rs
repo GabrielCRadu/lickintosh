@@ -3,6 +3,7 @@ use crate::palette::{Launcher, LauncherEvent};
 use crate::pane::{Pane, PaneEvent};
 use crate::jobs::{self, RepoState, Transfer};
 use crate::scan::{Job, Scanner};
+use strata_core::watch::Service;
 use std::sync::mpsc::Receiver;
 use lickintosh_ui::chrome::{self, INSET, TOOLBAR_HEIGHT};
 use lickintosh_ui::components::{self, Glyph, HeaderColumn, PromptLabels, PromptResult, SidebarIcon, SidebarItem, TabEvent, TextPrompt, TreeEvent, TreeRow};
@@ -252,6 +253,8 @@ impl Look {
 }
 
 pub struct Finder {
+    watch: Option<Service>,
+    stale: bool,
     searches: Vec<String>,
     look: Look,
     settings_open: bool,
@@ -414,6 +417,8 @@ impl Finder {
         let places = fs::all_places();
         let cwd = fs::home();
         let mut f = Self {
+            watch: None,
+            stale: false,
             searches: Vec::new(),
             look: Look::default(),
             settings_open: false,
@@ -745,6 +750,12 @@ impl Finder {
         self.cursor = None;
         self.rebuild_columns();
         self.free = fs::free_space(&self.cwd);
+        self.stale = false;
+        if let Some(w) = &self.watch
+            && !fs::is_virtual(&self.cwd)
+        {
+            w.look(self.cwd.clone());
+        }
         self.repo = None;
         self.repo_job = (!fs::is_virtual(&self.cwd)).then(|| {
             let dir = self.cwd.clone();
@@ -2256,6 +2267,22 @@ impl Finder {
         }
     }
 
+    fn follow_changes(&mut self) {
+        let Some(watch) = &self.watch else { return };
+        if watch.take_touched().contains(&self.cwd) {
+            self.stale = true;
+        }
+        let busy = self.drag.is_some() || !self.transfers.is_empty() || !self.searched.is_empty() || self.view == 2;
+        if self.stale && !busy && !fs::is_virtual(&self.cwd) {
+            let keep: Vec<PathBuf> = self.selected.iter().cloned().collect();
+            self.reload();
+            self.select_paths(keep);
+            if let Some(p) = self.pane.as_mut() {
+                p.reload(self.show_hidden);
+            }
+        }
+    }
+
     fn drag_badge(&mut self, ctx: &mut Context) {
         let Some(paths) = &self.drag else { return };
         let Some(p) = ctx.input.pointer else { return };
@@ -2698,7 +2725,15 @@ impl App for Finder {
     fn setup(&mut self, ctx: &mut Context) {
         self.waker = ctx.waker();
         let cache = std::env::var_os("XDG_CACHE_HOME").map(PathBuf::from).unwrap_or_else(|| fs::home().join(".cache"));
-        self.scanner.refresh_index(fs::home(), cache.join("lickintosh/index.bin"));
+        let waker = self.waker.clone();
+        let service = Service::start(fs::home(), cache.join("lickintosh/index.bin"), move || {
+            if let Some(w) = &waker {
+                w.wake();
+            }
+        });
+        self.scanner.index = service.index.clone();
+        service.look(self.cwd.clone());
+        self.watch = Some(service);
         self.thumbs = Some(Thumbs::new(ctx.waker()));
         let watcher = ThemeWatcher::start(ctx.waker());
         self.system_dark = watcher.dark();
@@ -2730,6 +2765,7 @@ impl App for Finder {
         if let Some(t) = self.thumbs.as_mut() {
             t.pump(ctx);
         }
+        self.follow_changes();
         self.pump_scan();
         self.pump_jobs();
         if let Some(w) = &self.watcher {
