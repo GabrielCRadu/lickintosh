@@ -203,9 +203,11 @@ pub const RECENT: &str = "recent:";
 pub const LARGE: &str = "large:";
 pub const DUPLICATES: &str = "dupes:";
 pub const TAG: &str = "tag:";
+pub const SEARCH: &str = "search:";
+pub const SEARCHES: u8 = 6;
 
 pub fn is_virtual(path: &Path) -> bool {
-    [RECENT, LARGE, DUPLICATES].iter().any(|v| path == Path::new(v)) || path.to_string_lossy().starts_with(TAG)
+    [RECENT, LARGE, DUPLICATES].iter().any(|v| path == Path::new(v)) || path.to_string_lossy().starts_with(TAG) || path.to_string_lossy().starts_with(SEARCH)
 }
 
 pub fn entry_from(path: PathBuf) -> Option<Entry> {

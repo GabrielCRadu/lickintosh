@@ -28,6 +28,7 @@ const PREVIEW_COLUMN_WIDTH: f32 = 290.0;
 
 #[derive(Clone, Copy, PartialEq)]
 enum Cmd {
+    SaveSearch,
     Settings,
     Palette,
     Share,
@@ -251,6 +252,7 @@ impl Look {
 }
 
 pub struct Finder {
+    searches: Vec<String>,
     look: Look,
     settings_open: bool,
     system_dark: bool,
@@ -345,6 +347,7 @@ impl Finder {
         m.insert("path_bar".into(), self.show_path_bar.into());
         m.insert("status_bar".into(), self.show_status_bar.into());
         m.insert("inspector".into(), self.inspector.into());
+        m.insert("searches".into(), self.searches.iter().map(|s| serde_json::Value::from(s.as_str())).collect());
         m.insert("theme".into(), self.look.theme.into());
         m.insert("density".into(), self.look.density.into());
         m.insert("text_size".into(), serde_json::Value::from(self.look.text_size as f64));
@@ -368,6 +371,7 @@ impl Finder {
         self.show_path_bar = flag("path_bar", false);
         self.show_status_bar = flag("status_bar", true);
         self.inspector = flag("inspector", false);
+        self.searches = m.get("searches").and_then(|v| v.as_array()).map(|a| a.iter().filter_map(|v| v.as_str()).map(str::to_string).collect()).unwrap_or_default();
         let real = |k: &str, d: f32| m.get(k).and_then(|v| v.as_f64()).map(|v| v as f32).unwrap_or(d);
         self.look = Look {
             theme: number("theme", 2),
@@ -410,6 +414,7 @@ impl Finder {
         let places = fs::all_places();
         let cwd = fs::home();
         let mut f = Self {
+            searches: Vec::new(),
             look: Look::default(),
             settings_open: false,
             system_dark: false,
@@ -750,7 +755,8 @@ impl Finder {
         } else if self.cwd == std::path::Path::new(fs::DUPLICATES) {
             Some(Job::Duplicates)
         } else {
-            self.cwd.to_str().and_then(|s| s.strip_prefix(fs::TAG)).map(|t| Job::Tag(t.to_string()))
+            let name = self.cwd.to_str().unwrap_or_default();
+            name.strip_prefix(fs::TAG).map(|t| Job::Tag(t.to_string())).or_else(|| name.strip_prefix(fs::SEARCH).map(|q| Job::Search(q.to_string())))
         };
         if let Some(job) = job {
             self.scanner.start(job, fs::home(), self.waker.clone());
@@ -817,6 +823,10 @@ impl Finder {
             path: path.to_path_buf(),
             icon: Icon::Folder,
         };
+        let before_locations = fresh.iter().position(|p| p.section == fs::LOCATIONS).unwrap_or(fresh.len());
+        for (k, q) in self.searches.iter().enumerate() {
+            fresh.insert(before_locations + k, Place { label: q.clone(), translate: false, ejectable: true, section: fs::SEARCHES, symbolic: &["edit-find", "system-search"], path: PathBuf::from(format!("{}{q}", fs::SEARCH)), icon: Icon::Search });
+        }
         let after_favorites = fresh.iter().position(|p| p.section != fs::FAVORITES).unwrap_or(fresh.len());
         let pinned: Vec<PathBuf> = self.favorites.iter().filter(|p| p.is_dir()).cloned().collect();
         for (k, p) in pinned.iter().enumerate() {
@@ -966,6 +976,13 @@ impl Finder {
                 }
             }
             Cmd::NewTab => self.new_tab(),
+            Cmd::SaveSearch => {
+                let q = self.search.trim().to_string();
+                if q.chars().count() >= 2 && !self.searches.contains(&q) {
+                    self.searches.push(q);
+                    self.refresh_places();
+                }
+            }
             Cmd::Settings => self.settings_open = true,
             Cmd::Palette => self.launcher = Some(Launcher::new(self.launcher_folders())),
             Cmd::Share => {
@@ -1169,6 +1186,9 @@ impl Finder {
     }
 
     fn shortcuts(&mut self, ctx: &mut Context) {
+        if self.search_focused && ctx.input.modifiers.command && ctx.input.take_key(Key::Char('s')) {
+            self.apply(ctx, Cmd::SaveSearch);
+        }
         if self.rename.is_some() || self.search_focused || self.launcher.is_some() || self.settings_open {
             return;
         }
@@ -1195,6 +1215,9 @@ impl Finder {
             }
             if mods.shift && ctx.input.take_key(Key::Char('d')) {
                 self.apply(ctx, Cmd::Split);
+            }
+            if ctx.input.take_key(Key::Char('s')) {
+                self.apply(ctx, Cmd::SaveSearch);
             }
             if ctx.input.take_key(Key::Char(',')) {
                 self.apply(ctx, Cmd::Settings);
@@ -2173,6 +2196,7 @@ impl Finder {
             ("Se connecter au serveur", "Ctrl Maj K", Cmd::Connect),
             ("Copier le chemin", "", Cmd::CopyFolderPath),
             ("Réglages…", "Ctrl ,", Cmd::Settings),
+            ("Enregistrer la recherche", "Ctrl S", Cmd::SaveSearch),
         ];
         let commands: Vec<(String, String)> = list.iter().map(|(l, s, _)| (tr.tr(l).to_string(), s.to_string())).collect();
         match launcher.show(ctx, pal, &commands, tr.tr("Aller à un dossier ou lancer une commande…")) {
@@ -2410,7 +2434,7 @@ impl Finder {
         let pal = palette(self.dark);
         let mut items: Vec<SidebarItem> = Vec::new();
         let mut map: Vec<Option<usize>> = Vec::new();
-        let sections = [(fs::FAVORITES, "Favoris"), (fs::FREQUENT, "Fréquents"), (fs::INSIGHTS, "Analyses"), (fs::LOCATIONS, "Emplacements"), (fs::SERVERS, "Serveurs"), (fs::TAGS, "Étiquettes")];
+        let sections = [(fs::FAVORITES, "Favoris"), (fs::FREQUENT, "Fréquents"), (fs::INSIGHTS, "Analyses"), (fs::SEARCHES, "Recherches"), (fs::LOCATIONS, "Emplacements"), (fs::SERVERS, "Serveurs"), (fs::TAGS, "Étiquettes")];
         for (section, title) in sections {
             if !self.places.iter().any(|p| p.section == section) {
                 continue;
@@ -2498,7 +2522,12 @@ impl Finder {
             chrome::window_action(ctx, i);
         }
         if let Some(pi) = out.eject.and_then(|i| map[i]) {
-            fs::eject(&self.places[pi].path);
+            if let Some(q) = self.places[pi].path.to_str().and_then(|s| s.strip_prefix(fs::SEARCH)).map(str::to_string) {
+                self.searches.retain(|s| *s != q);
+                self.refresh_places();
+            } else {
+                fs::eject(&self.places[pi].path);
+            }
         } else if let Some(pi) = out.clicked.and_then(|i| map[i]) {
             self.place = pi;
             let path = self.places[pi].path.clone();
@@ -2668,6 +2697,8 @@ impl Finder {
 impl App for Finder {
     fn setup(&mut self, ctx: &mut Context) {
         self.waker = ctx.waker();
+        let cache = std::env::var_os("XDG_CACHE_HOME").map(PathBuf::from).unwrap_or_else(|| fs::home().join(".cache"));
+        self.scanner.refresh_index(fs::home(), cache.join("lickintosh/index.bin"));
         self.thumbs = Some(Thumbs::new(ctx.waker()));
         let watcher = ThemeWatcher::start(ctx.waker());
         self.system_dark = watcher.dark();
