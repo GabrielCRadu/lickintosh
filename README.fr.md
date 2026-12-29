@@ -258,6 +258,8 @@ lickintosh est un projet indépendant, sans lien avec Apple. macOS et Tahoe sont
 
 lickintosh est un logiciel libre, publié sous [licence publique générale GNU v3.0 ou ultérieure](LICENSE) (`GPL-3.0-or-later`). Le texte complet est dans le fichier `LICENSE`. Les composants tiers conservent leurs propres licences, listées dans `THIRD_PARTY_LICENSES/`.
 
+[Des conditions additionnelles](LICENSE-ADDITIONAL-TERMS) au titre de l'article 7 s'appliquent. Based on lickintosh by kelian-4 and contributors: https://github.com/kelian-4/lickintosh
+
 ---
 
 <div align="center">

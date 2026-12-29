@@ -13,7 +13,7 @@ Scope {
     signal closeRequested()
 
     readonly property int winWidth:  340
-    readonly property int winHeight: 520
+    readonly property int winHeight: 580
 
     Presence { id: presence; wanted: root.opened }
 
@@ -242,6 +242,20 @@ Scope {
                             hoverEnabled: true
                             onClicked: if (_procHome.result !== "") Qt.openUrlExternally(_procHome.result)
                         }
+                    }
+
+                    Text {
+                        anchors.top: _moreBtn.bottom
+                        anchors.topMargin: 14
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        width: root.winWidth - 24
+                        horizontalAlignment: Text.AlignHCenter
+                        wrapMode: Text.WordWrap
+                        text: "Based on lickintosh by kelian-4 and contributors\nhttps://github.com/kelian-4/lickintosh"
+                        color: Qt.rgba(1, 1, 1, 0.40)
+                        font.pixelSize: 10
+                        font.family: "SF Pro Display"
+                        renderType: Text.NativeRendering
                     }
                 }
 
