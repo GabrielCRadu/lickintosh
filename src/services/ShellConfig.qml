@@ -286,6 +286,13 @@ Singleton {
                 ]
             }
 
+            property JsonObject hotCorners: JsonObject {
+                property string topLeft: "none"
+                property string topRight: "none"
+                property string bottomLeft: "none"
+                property string bottomRight: "none"
+            }
+
             property JsonObject shortcuts: JsonObject {
                 property list<var> items: []
             }

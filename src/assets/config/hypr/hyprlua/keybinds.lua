@@ -46,6 +46,20 @@ hl.bind(mainMod .. " + CTRL + PRINT", hl.dsp.global("lickintosh:screenshot-windo
 hl.bind(mainMod .. " + K", hl.dsp.global("lickintosh:osk"))
 hl.bind(mainMod .. " + SHIFT + V", hl.dsp.global("lickintosh:clipboard"))
 
+hl.bind(mainMod .. " + H", hl.dsp.global("lickintosh:show-desktop"))
+
+local zoom = 1
+local function setZoom(value)
+    zoom = math.max(1, math.min(value, 8))
+    hl.config({ cursor = { zoom_factor = zoom } })
+end
+
+hl.bind("ALT + " .. mainMod .. " + code:17", function() setZoom(zoom > 1 and 1 or 2) end)
+hl.bind("ALT + " .. mainMod .. " + code:21", function() setZoom(zoom * 1.25) end, { repeating = true })
+hl.bind("ALT + " .. mainMod .. " + code:20", function() setZoom(zoom / 1.25) end, { repeating = true })
+hl.bind("CTRL + " .. mainMod .. " + mouse_up", function() setZoom(zoom * 1.25) end)
+hl.bind("CTRL + " .. mainMod .. " + mouse_down", function() setZoom(zoom / 1.25) end)
+
 hl.define_submap("lickintosh_capture", function()
     hl.bind(mainMod .. " + mouse_down", hl.dsp.exec_cmd("true"))
 end)

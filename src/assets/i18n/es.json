@@ -1414,5 +1414,14 @@
   "À gauche": "Izquierda",
   "À droite": "Derecha",
   "Au-dessus": "Encima",
-  "En dessous": "Debajo"
+  "En dessous": "Debajo",
+  "Coins actifs": "Esquinas activas",
+  "En haut à gauche": "Arriba a la izquierda",
+  "En haut à droite": "Arriba a la derecha",
+  "En bas à gauche": "Abajo a la izquierda",
+  "En bas à droite": "Abajo a la derecha",
+  "Aucune": "Ninguna",
+  "Afficher le bureau": "Mostrar escritorio",
+  "Centre de notifications": "Centro de notificaciones",
+  "Éteindre l'écran": "Apagar pantalla"
 }

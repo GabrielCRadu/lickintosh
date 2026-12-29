@@ -1136,5 +1136,15 @@
   "À gauche": "Left",
   "À droite": "Right",
   "Au-dessus": "Above",
-  "En dessous": "Below"
+  "En dessous": "Below",
+  "Coins actifs": "Hot Corners",
+  "En haut à gauche": "Top left",
+  "En haut à droite": "Top right",
+  "En bas à gauche": "Bottom left",
+  "En bas à droite": "Bottom right",
+  "Aucune": "None",
+  "Afficher le bureau": "Show Desktop",
+  "Applications": "Applications",
+  "Centre de notifications": "Notification Center",
+  "Éteindre l'écran": "Turn off display"
 }

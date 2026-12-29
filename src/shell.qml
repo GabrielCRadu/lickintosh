@@ -26,6 +26,7 @@ import qs.ui.switcher
 import qs.ui.lockscreen
 import qs.ui.desktop
 import qs.ui.widgets
+import qs.ui.hotcorners
 
 ShellRoot {
     id: appRoot
@@ -50,6 +51,24 @@ ShellRoot {
     property bool topBarsReady:      true
     property bool interfaceShown:    false
     property bool startupDecided:    false
+
+    function cornerAction(action) {
+        switch (action) {
+        case "desktop":       hotCorners.toggleDesktop(); break
+        case "spotlight":     appRoot.spotlightOpened = !appRoot.spotlightOpened; break
+        case "launchpad":     LauncherState.openApplications(); break
+        case "notifications": appRoot.notifCenterOpened = !appRoot.notifCenterOpened; break
+        case "controlCenter": appRoot.ccOpened = !appRoot.ccOpened; break
+        case "screenshot":    ScreenshotState.open("region"); break
+        case "lock":          lockScreen.lock(); break
+        case "screenOff":     Hyprland.dispatch('hl.dsp.dpms({ action = "disable" })'); break
+        }
+    }
+
+    HotCorners {
+        id: hotCorners
+        onRequested: function(action) { appRoot.cornerAction(action) }
+    }
 
     Connections {
         target: WorkspaceWatcher
