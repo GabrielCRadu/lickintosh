@@ -32,6 +32,7 @@ fn main() -> Result<(), String> {
                     Some("list") => 1,
                     Some("columns") => 2,
                     Some("gallery") => 3,
+                    Some("map") => 4,
                     _ => 0,
                 });
             }

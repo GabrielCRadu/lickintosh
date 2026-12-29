@@ -3,6 +3,7 @@ use crate::palette::{Launcher, LauncherEvent};
 use crate::pane::{Pane, PaneEvent};
 use crate::jobs::{self, RepoState, Transfer};
 use crate::scan::{Job, Scanner};
+use strata_core::treemap;
 use strata_core::watch::Service;
 use std::sync::mpsc::Receiver;
 use lickintosh_ui::chrome::{self, INSET, TOOLBAR_HEIGHT};
@@ -253,6 +254,8 @@ impl Look {
 }
 
 pub struct Finder {
+    measured: std::collections::HashMap<PathBuf, u64>,
+    measuring: Option<(PathBuf, std::sync::mpsc::Receiver<(PathBuf, u64)>)>,
     watch: Option<Service>,
     stale: bool,
     searches: Vec<String>,
@@ -367,7 +370,7 @@ impl Finder {
         let m = lickintosh_ui::prefs::load("finder");
         let flag = |k: &str, d: bool| m.get(k).and_then(|v| v.as_bool()).unwrap_or(d);
         let number = |k: &str, max: u64| m.get(k).and_then(|v| v.as_u64()).unwrap_or(0).min(max) as usize;
-        self.view = number("view", 3);
+        self.view = number("view", 4);
         self.sort_col = number("sort_column", 3);
         self.sort_asc = flag("sort_ascending", true);
         self.show_hidden = flag("hidden", false);
@@ -417,6 +420,8 @@ impl Finder {
         let places = fs::all_places();
         let cwd = fs::home();
         let mut f = Self {
+            measured: std::collections::HashMap::new(),
+            measuring: None,
             watch: None,
             stale: false,
             searches: Vec::new(),
@@ -730,6 +735,8 @@ impl Finder {
         self.scanner.cancel();
         self.searched.clear();
         self.details.clear();
+        self.measured.clear();
+        self.measuring = None;
         self.tree_cache.clear();
         self.tags.clear();
         match fs::read_dir(&self.cwd, self.show_hidden) {
@@ -2283,6 +2290,104 @@ impl Finder {
         }
     }
 
+    fn measure_folders(&mut self) {
+        if self.measuring.as_ref().is_some_and(|(dir, _)| dir == &self.cwd) {
+            return;
+        }
+        let folders: Vec<PathBuf> = self.entries.iter().filter(|e| e.is_dir).map(|e| e.path.clone()).collect();
+        let (tx, rx) = std::sync::mpsc::channel();
+        let waker = self.waker.clone();
+        std::thread::spawn(move || {
+            for dir in folders {
+                let (size, _) = fs::dir_size(&dir, 400_000);
+                if tx.send((dir, size)).is_err() {
+                    return;
+                }
+                if let Some(w) = &waker {
+                    w.wake();
+                }
+            }
+        });
+        self.measuring = Some((self.cwd.clone(), rx));
+    }
+
+    fn map_page(&mut self, ctx: &mut Context, f: chrome::Frame, pal: &Palette) {
+        let tr = self.i18n.clone();
+        self.measure_folders();
+        if let Some((_, rx)) = &self.measuring {
+            self.measured.extend(rx.try_iter());
+        }
+        let visible = self.visible();
+        let sizes: Vec<u64> = visible.iter().map(|&i| if self.entries[i].is_dir { self.measured.get(&self.entries[i].path).copied().unwrap_or(0) } else { self.entries[i].size }).collect();
+        let pending = visible.iter().any(|&i| self.entries[i].is_dir && !self.measured.contains_key(&self.entries[i].path));
+        let top = TOOLBAR_HEIGHT + 2.0 * INSET + self.tab_height();
+        let area = Rect { min: vec2(f.content.min.x + 8.0, top), max: vec2(f.content.max.x - 8.0, f.screen.max.y - self.bars_height() - 8.0) };
+        let frame = treemap::Frame { x: area.min.x as f64, y: area.min.y as f64, width: area.width() as f64, height: area.height() as f64 };
+        let tiles = treemap::tiles(&sizes, frame, treemap::MIN_AREA, treemap::MAX_TILES);
+        if tiles.is_empty() {
+            let text = if pending { "Analyse en cours…" } else { "Dossier vide" };
+            components::empty_state(ctx, "map-empty", area, tr.tr(text));
+            return;
+        }
+        let entries = &self.entries;
+        let selected = &self.selected;
+        let mut clicked = None;
+        let mut opened = None;
+        region(ctx, "treemap", area, |ui| {
+            for (k, tile) in tiles.iter().enumerate() {
+                let r = rect(tile.frame.x as f32, tile.frame.y as f32, tile.frame.width as f32, tile.frame.height as f32).shrink(1.5);
+                if r.width() < 1.0 || r.height() < 1.0 {
+                    continue;
+                }
+                let entry = tile.item.map(|i| &entries[visible[i]]);
+                let color = match entry.map(|e| e.kind) {
+                    Some(Kind::Folder) => Color::hex(0x3B8FE0),
+                    Some(Kind::Image) => Color::hex(0x2FA85A),
+                    Some(Kind::Video) => Color::hex(0x9B4FD0),
+                    Some(Kind::Audio) => Color::hex(0xE0447A),
+                    Some(Kind::Archive) => Color::hex(0xD9822B),
+                    Some(Kind::Text) => Color::hex(0x5E7C99),
+                    _ => Color::hex(0x7A7A80),
+                };
+                let res = ui.interact(Id::new(("tile", k)), r, Sense::Click);
+                let name = match entry {
+                    Some(e) => e.name.clone(),
+                    None => format!("{} ({})", tr.tr("Autres"), tile.other_count),
+                };
+                let room = (r.width() / 7.5) as usize;
+                let name_l = ui.layout_text(&truncate(&name, room.max(2)), &TextStyle::new(12.0).weight(Weight::Semibold));
+                let size_l = ui.layout_text(&fs::format_size(tile.bytes, tr.tr("o")), &TextStyle::new(11.0));
+                let mut p = ui.painter();
+                p.fill(r, Corner::Radius(8.0), if res.hovered { color.lerp(Color::white(1.0), 0.15) } else { color });
+                if entry.is_some_and(|e| selected.contains(&e.path)) {
+                    p.stroke(r.shrink(1.0), Corner::Radius(7.0), 3.0, pal.accent.lerp(Color::white(1.0), 0.5));
+                }
+                if room >= 3 && r.height() >= 22.0 {
+                    p.text(vec2(r.min.x + 8.0, r.min.y + 6.0), &name_l, Color::white(1.0));
+                }
+                if size_l.size.x + 12.0 < r.width() && r.height() >= 40.0 {
+                    p.text(vec2(r.min.x + 8.0, r.min.y + 22.0), &size_l, Color::white(0.85));
+                }
+                if let Some(i) = tile.item {
+                    if res.double_clicked {
+                        opened = Some(visible[i]);
+                    } else if res.clicked() {
+                        clicked = Some(visible[i]);
+                    }
+                }
+            }
+        });
+        if pending {
+            ctx.request_repaint_after(std::time::Duration::from_millis(200));
+        }
+        if let Some(i) = clicked {
+            self.select_only(i);
+        }
+        if let Some(i) = opened {
+            self.open_entry(i);
+        }
+    }
+
     fn drag_badge(&mut self, ctx: &mut Context) {
         let Some(paths) = &self.drag else { return };
         let Some(p) = ctx.input.pointer else { return };
@@ -2691,9 +2796,9 @@ impl Finder {
                 fs::share(&files);
             }
         }
-        let seg_w = 168.0;
+        let seg_w = 208.0;
         let seg_x = pair_x - 8.0 - seg_w;
-        components::segmented_capsule(ctx, "view", rect(seg_x, y, seg_w, 40.0), &mut self.view, &["@grid", "@list", "@columns", "@gallery"]);
+        components::segmented_capsule(ctx, "view", rect(seg_x, y, seg_w, 40.0), &mut self.view, &["@grid", "@list", "@columns", "@gallery", "@map"]);
         let mut paths: Vec<PathBuf> = Vec::new();
         let mut segments: Vec<String> = Vec::new();
         if fs::is_virtual(&self.cwd) || self.cwd == fs::trash_files_dir() {
@@ -2806,6 +2911,8 @@ impl App for Finder {
         }
         if self.view == 2 {
             self.columns_page(ctx, f, &pal);
+        } else if self.view == 4 {
+            self.map_page(ctx, f, &pal);
         } else if self.view == 3 {
             self.gallery_page(ctx, f, &pal);
         } else {

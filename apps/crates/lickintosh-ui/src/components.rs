@@ -485,6 +485,11 @@ fn view_glyph(p: &mut rust_glass::Painter, c: Vec2, name: &str, ink: Color) {
                 bar(p, x, -7.0, 4.4, 14.0);
             }
         }
+        "@map" => {
+            bar(p, -8.0, -7.0, 8.5, 14.0);
+            bar(p, 2.0, -7.0, 6.0, 8.0);
+            bar(p, 2.0, 2.5, 6.0, 4.5);
+        }
         _ => {
             bar(p, -8.0, -7.0, 16.0, 9.0);
             for x in [-8.0, -2.0, 4.0] {
