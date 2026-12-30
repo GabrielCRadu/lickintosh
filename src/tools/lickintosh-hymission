@@ -1,0 +1,59 @@
+#!/bin/sh
+PATH="$HOME/.local/bin:/usr/local/bin:/usr/bin:/bin:$PATH"
+export PATH
+
+REV=aac99e1a7d41196ef997a4be79bf48098c6b7639
+URL="${LICKINTOSH_HYMISSION_URL:-https://github.com/gfhdhytghd/hymission}"
+LK=lickintosh
+[ "${LICKINTOSH_DEV:-}" = 1 ] && LK=lickintosh-dev
+DATA="${XDG_DATA_HOME:-$HOME/.local/share}/$LK"
+SRC="$DATA/build/hymission"
+SO="$DATA/plugins/hymission.so"
+HELPER="$DATA/plugins/hymission-search-input"
+STAMP="$DATA/plugins/hymission.rev"
+
+die() { echo "lickintosh-hymission: $*" >&2; exit 1; }
+
+version() { echo "$REV $(pkg-config --modversion hyprland 2>/dev/null)"; }
+
+missing() {
+    for tool in git cmake ninja pkg-config; do
+        command -v "$tool" >/dev/null 2>&1 || printf ' %s' "$tool"
+    done
+    command -v pkg-config >/dev/null 2>&1 || return 0
+    for mod in hyprland glib-2.0 gtk4 libadwaita-1 gtk4-layer-shell-0 lua; do
+        pkg-config --exists "$mod" || printf ' %s' "$mod"
+    done
+}
+
+build() {
+    m="$(missing)"
+    [ -z "$m" ] || die "prerequis manquants :$m"
+    if [ -f "$SO" ] && [ -f "$STAMP" ] && [ "$(cat "$STAMP")" = "$(version)" ]; then
+        echo "hymission est a jour"
+        return 0
+    fi
+    mkdir -p "$SRC" "$DATA/plugins" || exit 1
+    [ -d "$SRC/.git" ] || git -C "$SRC" init -q || die "git init"
+    if ! git -C "$SRC" cat-file -e "$REV^{commit}" 2>/dev/null; then
+        GIT_TERMINAL_PROMPT=0 git -C "$SRC" fetch -q --depth 1 "$URL" "$REV" || die "telechargement impossible"
+    fi
+    git -C "$SRC" checkout -q -f "$REV" || die "version introuvable : $REV"
+    rm -rf "$SRC/build"
+    cmake -S "$SRC" -B "$SRC/build" -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF >/dev/null &&
+        cmake --build "$SRC/build" --target hymission hymission-search-input >/dev/null || die "echec de la compilation"
+    for pair in "libhymission.so $SO" "hymission-search-input $HELPER"; do
+        set -- $pair
+        cp -f "$SRC/build/$1" "$2.new" && mv -f "$2.new" "$2" || die "installation impossible : $2"
+    done
+    version > "$STAMP"
+    rm -rf "$SRC/build"
+    echo "hymission installe : $SO"
+}
+
+case "${1:-build}" in
+    build) build ;;
+    remove) rm -rf "$SRC" "$SO" "$HELPER" "$STAMP" ;;
+    status) [ -f "$SO" ] && echo "hymission : $(cat "$STAMP" 2>/dev/null)" || echo "hymission : non installe" ;;
+    *) echo "usage: lickintosh-hymission [build | remove | status]" >&2; exit 2 ;;
+esac

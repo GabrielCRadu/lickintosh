@@ -31,3 +31,23 @@ if capture and capture.scale then
     capture.scale(settings.scale)
     capture.max_fps(settings.max_fps)
 end
+
+if exists(data .. "plugins/hymission.so") then
+    hl.plugin.load(data .. "plugins/hymission.so")
+end
+
+local mission = hl.plugin and hl.plugin.hymission
+if mission then
+    hl.config({
+        plugin = {
+            hymission = {
+                workspace_strip_anchor = "top",
+                hide_bar_when_strip = 0,
+            },
+        },
+    })
+    hl.bind("CTRL + SUPER + up", function() mission.toggle("onlycurrentworkspace") end)
+    hl.bind("CTRL + SUPER + down", function() mission.toggle("forceall") end)
+    hl.bind("CTRL + SUPER + S", function() mission.stage_toggle() end)
+    mission.gesture({ fingers = 3, direction = "vertical", action = "toggle", args = "onlycurrentworkspace" })
+end

@@ -159,6 +159,11 @@ The main modifier is `SUPER`.
 | `SUPER + M` | Media player |
 | `SUPER + Q` | Close the window |
 | `SUPER + F` | Fullscreen |
+| `SUPER + H` | Show the desktop |
+| `ALT + SUPER + 8` / `=` / `-` | Screen zoom |
+| `CTRL + SUPER + Up` | Mission Control (three fingers up) |
+| `CTRL + SUPER + Down` | All windows |
+| `CTRL + SUPER + S` | Stage Manager |
 | `SUPER + V` | Floating window |
 | `ALT + Tab` / `ALT + SHIFT + Tab` | Application switcher (hold ALT, tap Tab to cycle, release ALT to switch) |
 | `SUPER + Tab` / `SUPER + SHIFT + Tab` | Next / previous window |
@@ -244,6 +249,7 @@ The English and Spanish translations are recent and may contain mistakes. Some t
 
 - **Liquid Glass**: [OverShifted/LiquidGlass](https://github.com/OverShifted/LiquidGlass) (MIT) and MacTahoe Liquid KDE (GPL-3.0) served as study references for the effect. The shaders were modified and improved, and the capture system is ours. Licenses: `THIRD_PARTY_LICENSES/LiquidGlass-MIT.txt` and `THIRD_PARTY_LICENSES/MacTahoeLiquidKDE-GPL-3.0.txt`.
 - **MacShell**: music widget and the graphical installer are adapted from [0-ss/MacShell](https://github.com/0-ss/MacShell) (MIT). License: `THIRD_PARTY_LICENSES/MacShell-MIT.txt`.
+- **hymission**: Mission Control, Spaces and Stage Manager come from [gfhdhytghd/hymission](https://github.com/gfhdhytghd/hymission) (GPL-3.0), pinned to a fixed revision and built by `setup.fish`.
 - **Icons**: [MacTahoe-icon-theme](https://github.com/vinceliuice/MacTahoe-icon-theme) by vinceliuice, "bold" variant.
 - **SF fonts, cursor and wallpapers**: shipped in `src/assets/`. Their rights belong to their respective authors (the San Francisco fonts are Apple resources).
 

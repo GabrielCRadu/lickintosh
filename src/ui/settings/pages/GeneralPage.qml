@@ -184,6 +184,9 @@ Item {
                             Repeater {
                                 model: [
                                     { id: "none",          name: I18n.tr("Aucune") },
+                                    { id: "missionControl", name: "Mission Control" },
+                                    { id: "allWindows",    name: I18n.tr("Toutes les fenêtres") },
+                                    { id: "stageManager",  name: "Stage Manager" },
                                     { id: "desktop",       name: I18n.tr("Afficher le bureau") },
                                     { id: "launchpad",     name: I18n.tr("Applications") },
                                     { id: "spotlight",     name: "Spotlight" },

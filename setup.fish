@@ -599,6 +599,15 @@ function pkg_for --argument-names family item
                 case fedora
                     printf '%s\n' cmake ninja-build pkgconf-pkg-config gcc-c++ hyprland-devel glslang-devel pixman-devel libdrm-devel libinput-devel systemd-devel libxkbcommon-devel wayland-devel mesa-libEGL-devel mesa-libGLES-devel mesa-libgbm-devel lua-devel qt6-qtbase-devel qt6-qtdeclarative-devel
             end
+        case hymission_build
+            switch $family
+                case arch
+                    printf '%s\n' hyprland git cmake ninja pkgconf gcc lua glib2 gtk4 libadwaita gtk4-layer-shell
+                case debian
+                    printf '%s\n' hyprland hyprland-dev git cmake ninja-build pkg-config g++ liblua5.4-dev libglib2.0-dev libgtk-4-dev libadwaita-1-dev libgtk4-layer-shell-dev
+                case fedora
+                    printf '%s\n' hyprland-devel git cmake ninja-build pkgconf-pkg-config gcc-c++ lua-devel glib2-devel gtk4-devel libadwaita-devel gtk4-layer-shell-devel
+            end
         case hyprpm hyprpm_build
             switch $family
                 case arch
@@ -1927,6 +1936,20 @@ else
         else
             set -a warnings "barres de titre : installation echouee (hyprpm)"
         end
+    end
+end
+
+say "Mission Control (hymission)"
+if test $dev_mode -eq 1
+    msg "    version de test : hymission de la version stable inchange"
+else
+    if contains -- $family arch debian fedora
+        install_items $family hymission_build
+    end
+    if run_logged "hymission (cmake)" sh $src/tools/lickintosh-hymission build
+        msg "    Mission Control, Spaces et Stage Manager installes, actifs au prochain lancement de Hyprland"
+    else
+        set -a warnings "Mission Control : compilation de hymission impossible (relance setup.fish apres avoir installe les dependances)"
     end
 end
 

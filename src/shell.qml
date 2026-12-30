@@ -54,6 +54,9 @@ ShellRoot {
 
     function cornerAction(action) {
         switch (action) {
+        case "missionControl": Quickshell.execDetached(["hyprctl", "eval", "hl.plugin.hymission.toggle(\"onlycurrentworkspace\")"]); break
+        case "allWindows":    Quickshell.execDetached(["hyprctl", "eval", "hl.plugin.hymission.toggle(\"forceall\")"]); break
+        case "stageManager":  Quickshell.execDetached(["hyprctl", "eval", "hl.plugin.hymission.stage_toggle()"]); break
         case "desktop":       hotCorners.toggleDesktop(); break
         case "spotlight":     appRoot.spotlightOpened = !appRoot.spotlightOpened; break
         case "launchpad":     LauncherState.openApplications(); break

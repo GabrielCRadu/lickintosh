@@ -309,3 +309,6 @@ E||Fastfetch Lickintosh||Lickintosh fastfetch||Fastfetch de Lickintosh||END
 E||fastfetch configure||fastfetch configured||fastfetch configurado||END
 E||Remplacer ta configuration fastfetch ? (sauvegarde faite avant)||Replace your fastfetch configuration? (a backup is made first)||Reemplazar tu configuracion de fastfetch? (antes se guarda una copia)||END
 E||configuration fastfetch conservee||fastfetch configuration kept||configuracion de fastfetch conservada||END
+F||version de test : hymission de la version stable inchange||test version: hymission of the stable version unchanged||version de prueba: hymission de la version estable sin cambios||END
+F||Mission Control, Spaces et Stage Manager installes, actifs au prochain lancement de Hyprland||Mission Control, Spaces and Stage Manager installed, active at the next Hyprland start||Mission Control, Spaces y Stage Manager instalados, activos en el proximo inicio de Hyprland||END
+F||compilation de hymission impossible (relance setup.fish apres avoir installe les dependances)||hymission could not be built (run setup.fish again after installing the dependencies)||no se pudo compilar hymission (vuelve a ejecutar setup.fish tras instalar las dependencias)||END

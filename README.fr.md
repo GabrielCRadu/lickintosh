@@ -162,6 +162,11 @@ Le modificateur principal est `SUPER`.
 | `SUPER + M` | Lecteur multimédia |
 | `SUPER + Q` | Fermer la fenêtre |
 | `SUPER + F` | Plein écran |
+| `SUPER + H` | Afficher le bureau |
+| `ALT + SUPER + 8` / `=` / `-` | Loupe |
+| `CTRL + SUPER + Haut` | Mission Control (trois doigts vers le haut) |
+| `CTRL + SUPER + Bas` | Toutes les fenêtres |
+| `CTRL + SUPER + S` | Stage Manager |
 | `SUPER + V` | Fenêtre flottante |
 | `ALT + Tab` / `ALT + SHIFT + Tab` | Sélecteur d'applications (maintiens ALT, tape Tab pour défiler, relâche ALT pour basculer) |
 | `SUPER + Tab` / `SUPER + SHIFT + Tab` | Fenêtre suivante / précédente |
@@ -247,6 +252,7 @@ Les traductions anglaise et espagnole sont récentes et peuvent contenir des err
 
 - **Liquid Glass** : [OverShifted/LiquidGlass](https://github.com/OverShifted/LiquidGlass) (MIT) et MacTahoe Liquid KDE (GPL-3.0) ont servi de base d'étude pour l'effet. Les shaders ont été modifiés et améliorés, et le système de capture est le nôtre. Licences : `THIRD_PARTY_LICENSES/LiquidGlass-MIT.txt` et `THIRD_PARTY_LICENSES/MacTahoeLiquidKDE-GPL-3.0.txt`.
 - **MacShell** : le widget de musique et l'installateur graphique sont adaptés de [0-ss/MacShell](https://github.com/0-ss/MacShell) (MIT). Licence : `THIRD_PARTY_LICENSES/MacShell-MIT.txt`.
+- **hymission** : Mission Control, Spaces et Stage Manager viennent de [gfhdhytghd/hymission](https://github.com/gfhdhytghd/hymission) (GPL-3.0), figé sur une révision et compilé par `setup.fish`.
 - **Icônes** : thème [MacTahoe-icon-theme](https://github.com/vinceliuice/MacTahoe-icon-theme) de vinceliuice, variante « bold ».
 - **Polices SF, curseur et fonds d'écran** : fournis dans `src/assets/`. Leurs droits appartiennent à leurs auteurs respectifs (les polices San Francisco sont des ressources d'Apple).
 
